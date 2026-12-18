@@ -9,6 +9,12 @@ out/
 .env.*
 !.env.example
 
+# Private keys and sensitive keystores
+*.key
+*.p12
+*.pfx
+*.jks
+
 # Build outputs
 target/
 build/
