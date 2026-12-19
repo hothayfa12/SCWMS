@@ -1,0 +1,5 @@
+package com.scwms.catalog.repository;
+
+import com.scwms.catalog.entity.Unit;
+import org.springframework.data.jpa.repository.JpaRepository;
+public interface UnitRepository extends JpaRepository<Unit, Long> {}
