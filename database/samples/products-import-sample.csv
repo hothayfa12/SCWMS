@@ -1,12 +1,12 @@
-sku,name,category,unit,sale_price,currency,low_stock_threshold,status,description
-ELC-005,USB Flash Drive 64GB,Electronics,PCS,11.00,USD,25,ACTIVE,
-ELC-006,Power Strip 6 Outlets,Electronics,PCS,15.50,USD,12,ACTIVE,With surge protection
-OFF-005,Sticky Notes 76x76 (12 pads),Office Supplies,PK,4.80,USD,30,ACTIVE,
-OFF-006,Whiteboard Markers (set of 4),Office Supplies,PK,5.20,USD,20,ACTIVE,
-CLN-004,Dishwashing Liquid,Cleaning,L,2.30,USD,50,ACTIVE,
-FOD-005,Sugar,Food & Beverages,KG,1.20,USD,150,ACTIVE,
-FOD-006,Tea Bags (100),Food & Beverages,BOX,3.90,USD,40,ACTIVE,
-HRD-004,Measuring Tape 5m,Hardware,PCS,4.40,USD,15,ACTIVE,
-MED-003,Digital Thermometer,Medical Supplies,PCS,7.90,USD,10,ACTIVE,
-ELC-001,USB-C Charger 65W,Electronics,PCS,29.00,USD,15,ACTIVE,Duplicate on purpose: the import must report this row
-FOD-007,Chickpeas,Food & Beverages,KG,abc,USD,100,ACTIVE,Bad price on purpose: the import must report this row
+sku,name,categoryId,unitId,salePrice,currency,lowStockThreshold,status,description
+ELC-005,USB Flash Drive 64GB,1,1,11.00,USD,25,ACTIVE,
+ELC-006,Power Strip 6 Outlets,1,1,15.50,USD,12,ACTIVE,With surge protection
+OFF-005,Sticky Notes 76x76 (12 pads),2,6,4.80,USD,30,ACTIVE,
+OFF-006,Whiteboard Markers (set of 4),2,6,5.20,USD,20,ACTIVE,
+CLN-004,Dishwashing Liquid,3,4,2.30,USD,50,ACTIVE,
+FOD-005,Sugar,4,3,1.20,USD,150,ACTIVE,
+FOD-006,Tea Bags (100),4,2,3.90,USD,40,ACTIVE,
+HRD-004,Measuring Tape 5m,5,1,4.40,USD,15,ACTIVE,
+MED-003,Digital Thermometer,6,1,7.90,USD,10,ACTIVE,
+ELC-001,USB-C Charger 65W,1,1,29.00,USD,15,ACTIVE,Duplicate on purpose: the import must report this row
+FOD-007,Chickpeas,4,3,abc,USD,100,ACTIVE,Bad price on purpose: the import must report this row

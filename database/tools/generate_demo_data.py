@@ -34,6 +34,14 @@ def d3(x):
     return Decimal(x).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
 
 
+def d4(x):
+    return Decimal(x).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+
+
+def d10(x):
+    return Decimal(x).quantize(Decimal("0.0000000001"), rounding=ROUND_HALF_UP)
+
+
 def sql(v):
     if v is None:
         return "NULL"
@@ -75,24 +83,25 @@ def table(name, cols):
     return T[name]
 
 warehouses = table("warehouses", "id code name city address latitude longitude status created_at")
-employees = table("employees", "id full_name email password_hash role status phone job_title last_login_at created_at")
-emp_wh = table("employee_warehouses", "employee_id warehouse_id assigned_by assigned_at")
+employees = table("employees", "id full_name email password_hash role status phone job_title must_change_password last_password_changed_at last_login_at created_at")
+emp_wh = table("employee_warehouses", "id employee_id warehouse_id assigned_by assigned_at")
 products = table("products", "id sku name description category_id unit_id sale_price currency low_stock_threshold status created_by created_at")
 suppliers = table("suppliers", "id code name contact_person email phone address country default_currency status created_at")
 sup_prod = table("supplier_products", "id supplier_id product_id unit_price currency lead_time_days min_order_qty is_preferred")
-customers = table("customers", "id code name contact_person email phone status created_at")
+customers = table("customers", "id code name contact_person email phone notes status created_at")
 cust_addr = table("customer_addresses", "id customer_id label line1 city country is_default")
-pos = table("purchase_orders", "id order_number supplier_id warehouse_id status currency subtotal total exchange_rate_to_usd exchange_rate_at total_usd expected_arrival payment_status email_send_status email_sent_at notes created_by submitted_at approved_by approved_at rejection_reason supplier_confirmed_at received_at cancelled_at created_at updated_at")
-po_items = table("purchase_order_items", "id purchase_order_id product_id quantity unit_price received_qty damaged_qty")
+pos = table("purchase_orders", "id order_number supplier_id warehouse_id order_date status currency subtotal total total_usd expected_arrival supplier_reference payment_status email_send_status email_sent_at notes created_by submitted_at approved_by approved_at rejection_reason supplier_confirmed_at received_at cancelled_at created_at updated_at")
+po_items = table("purchase_order_items", "id purchase_order_id product_id quantity unit_price received_qty damaged_qty offer_currency offer_unit_price exchange_rate exchange_rate_at exchange_rate_source")
 po_events = table("purchase_order_events", "id purchase_order_id actor_id event_type from_status to_status reason created_at")
+emails = table("purchase_email_dispatches", "id order_id supplier_id recipient subject content status message_id thread_id created_at attempted_at sent_at mongo_synced")
 receipts = table("receipts", "id receipt_number purchase_order_id warehouse_id received_by received_at notes")
 receipt_items = table("receipt_items", "id receipt_id purchase_order_item_id product_id accepted_qty damaged_qty notes")
 balances = table("inventory_balances", "id product_id warehouse_id usable_physical reserved damaged")
-movements = table("stock_movements", "id product_id warehouse_id movement_type quantity usable_after source_type source_id source_line_id actor_id note occurred_at")
-sos = table("sales_orders", "id order_number customer_id warehouse_id status currency subtotal discount total delivery_address_snapshot notes created_by cancelled_by cancelled_at cancel_reason created_at updated_at")
+movements = table("stock_movements", "id balance_id product_id warehouse_id movement_type quantity usable_delta reserved_delta damaged_delta usable_after source_type source_id source_line_id event_key actor_id note occurred_at")
+sos = table("sales_orders", "id order_number customer_id warehouse_id status currency subtotal discount total delivery_address_snapshot contact_name_snapshot contact_phone_snapshot notes created_by cancelled_by cancelled_at cancel_reason created_at updated_at")
 so_items = table("sales_order_items", "id sales_order_id product_id quantity unit_price")
 reservations = table("stock_reservations", "id sales_order_item_id product_id warehouse_id quantity status created_at closed_at")
-shipments = table("shipments", "id shipment_number sales_order_id warehouse_id status carrier prepared_by prepared_at dispatched_by dispatched_at delivered_at created_at updated_at")
+shipments = table("shipments", "id shipment_number sales_order_id warehouse_id status carrier prepared_by prepared_at dispatched_by dispatched_at delivered_by delivered_at created_at updated_at")
 audit = table("audit_events", "id actor_id action entity_type entity_id reference warehouse_id details created_at")
 
 WH = [
@@ -108,20 +117,23 @@ pw_hash = bcrypt.hashpw(DEMO_PASSWORD.encode(), bcrypt.gensalt(10, prefix=b"2a")
 EMP = [
     # id, name, email, role, status, title, warehouses
     (1, "Sara Admin", "admin@scwms.demo", "ADMIN", "ACTIVE", "System Administrator", []),
-    (2, "Lina Procurement", "procurement@scwms.demo", "PROCUREMENT", "ACTIVE", "Procurement Officer", []),
-    (3, "Omar Haddad", "procurement.manager@scwms.demo", "PROCUREMENT", "ACTIVE", "Procurement Manager", []),
-    (4, "Khaled Warehouse", "warehouse@scwms.demo", "WAREHOUSE", "ACTIVE", "Warehouse Officer", [1, 2]),
-    (5, "Rami Store", "warehouse.south@scwms.demo", "WAREHOUSE", "ACTIVE", "Warehouse Officer", [3]),
-    (6, "Mona Sales", "sales@scwms.demo", "SALES", "ACTIVE", "Sales Officer", []),
-    (7, "Yousef Former", "former.employee@scwms.demo", "SALES", "INACTIVE", "Sales Officer", []),
+    (2, "Lina Procurement", "procurement@scwms.demo", "PO", "ACTIVE", "Procurement Officer", []),
+    (3, "Omar Haddad", "procurement.manager@scwms.demo", "PO", "ACTIVE", "Procurement Manager", []),
+    (4, "Khaled Warehouse", "warehouse@scwms.demo", "WO", "ACTIVE", "Warehouse Officer", [1, 2]),
+    (5, "Rami Store", "warehouse.south@scwms.demo", "WO", "ACTIVE", "Warehouse Officer", [3]),
+    (6, "Mona Sales", "sales@scwms.demo", "SO", "ACTIVE", "Sales Officer", []),
+    (7, "Yousef Former", "former.employee@scwms.demo", "SO", "INACTIVE", "Sales Officer", []),
 ]
 for e in EMP:
     employees.add(id=e[0], full_name=e[1], email=e[2], password_hash=pw_hash, role=e[3], status=e[4],
                   phone=f"+970-59-000-00{e[0]:02d}", job_title=e[5],
+                  # demo accounts must change the shared demo password at first sign-in
+                  must_change_password=True, last_password_changed_at=START - timedelta(days=30),
                   last_login_at=END if e[4] == "ACTIVE" else START + timedelta(days=40),
                   created_at=START - timedelta(days=30))
     for wid in e[6]:
-        emp_wh.add(employee_id=e[0], warehouse_id=wid, assigned_by=1, assigned_at=START - timedelta(days=29))
+        emp_wh.add(id=len(emp_wh.rows) + 1, employee_id=e[0], warehouse_id=wid, assigned_by=1,
+                   assigned_at=START - timedelta(days=29))
 
 WAREHOUSE_STAFF = {1: 4, 2: 4, 3: 5}
 SALES_EMP = 6
@@ -153,12 +165,12 @@ PROD = [
 PRODUCT = {}
 for i, p in enumerate(PROD, start=1):
     products.add(id=i, sku=p[0], name=p[1], description=None, category_id=p[2], unit_id=p[3],
-                 sale_price=d2(p[4]), currency="USD", low_stock_threshold=d3(p[5]), status="ACTIVE",
+                 sale_price=d4(p[4]), currency="USD", low_stock_threshold=d3(p[5]), status="ACTIVE",
                  created_by=ADMIN, created_at=START - timedelta(days=20))
     PRODUCT[i] = {"sku": p[0], "price": Decimal(p[4]), "threshold": Decimal(p[5]), "unit": p[3]}
 # one discontinued product (no stock, inactive) to show filtering
 products.add(id=21, sku="ELC-099", name="VGA Cable (discontinued)", description="Kept for order history",
-             category_id=1, unit_id=1, sale_price=d2("4.00"), currency="USD", low_stock_threshold=d3(0),
+             category_id=1, unit_id=1, sale_price=d4("4.00"), currency="USD", low_stock_threshold=d3(0),
              status="INACTIVE", created_by=ADMIN, created_at=START - timedelta(days=20))
 
 SUP = [
@@ -170,7 +182,7 @@ for s in SUP:
     suppliers.add(id=s[0], code=s[1], name=s[2], contact_person=s[3], email=s[4], phone=None,
                   address=None, country=s[6], default_currency=s[5], status="ACTIVE",
                   created_at=START - timedelta(days=25))
-SUPPLIER = {s[0]: {"currency": s[5]} for s in SUP}
+SUPPLIER = {s[0]: {"currency": s[5], "code": s[1], "email": s[4], "name": s[2]} for s in SUP}
 
 # supplier offers: cost price is ~55-75% of sale price, converted to supplier currency
 OFFERS = {}  # (supplier, product) -> (unit_price, currency, lead)
@@ -184,7 +196,7 @@ for pid, p in PRODUCT.items():
         price = d2(cost_usd * USD_RATES[cur])
         lead = {1: 10, 2: 14, 3: 3}[sid]
         sp_id += 1
-        sup_prod.add(id=sp_id, supplier_id=sid, product_id=pid, unit_price=price, currency=cur,
+        sup_prod.add(id=sp_id, supplier_id=sid, product_id=pid, unit_price=d4(price), currency=cur,
                      lead_time_days=lead, min_order_qty=d3(1), is_preferred=(k == 0))
         OFFERS[(sid, pid)] = (price, cur, lead)
 
@@ -201,10 +213,11 @@ CUST = [
 for i, c in enumerate(CUST, start=1):
     customers.add(id=i, code=c[0], name=c[1], contact_person=c[2],
                   email=c[0].lower() + "@customer.example", phone=f"+970-59-100-00{i:02d}",
-                  status="ACTIVE", created_at=START - timedelta(days=10))
+                  notes=None, status="ACTIVE", created_at=START - timedelta(days=10))
     cust_addr.add(id=i, customer_id=i, label="Main", line1=f"Building {10 + i}, Main Street",
                   city=c[3], country="Palestine", is_default=True)
 CUSTOMER_CITY = {i: c[3] for i, c in enumerate(CUST, start=1)}
+CUSTOMER_CONTACT = {i: (c[2], f"+970-59-100-00{i:02d}") for i, c in enumerate(CUST, start=1)}
 CITY_WH = {"Gaza": 1, "Jabalia": 2, "Khan Younis": 3}
 
 # Simulation state
@@ -222,21 +235,25 @@ def B(pid, wid):
     return bal.setdefault((pid, wid), {"usable": Decimal(0), "reserved": Decimal(0), "damaged": Decimal(0)})
 
 
-def move(pid, wid, mtype, qty, src_type, src_id, line_id, actor, at, note=None):
+def move(pid, wid, mtype, usable, reserved, damaged, src_type, src_id, line_id, event_key, actor, at, note=None):
+    """One ledger row, as the backend writes it: deltas per bucket, quantity = first non-zero delta."""
     b = B(pid, wid)
-    if mtype == "DAMAGED":
-        b["damaged"] += qty
-        after = None
-    else:
-        b["usable"] += qty
-        assert b["usable"] >= 0, (pid, wid, mtype)
-        after = d3(b["usable"])
-    movements.add(id=nid("mov"), product_id=pid, warehouse_id=wid, movement_type=mtype, quantity=d3(qty),
-                  usable_after=after, source_type=src_type, source_id=src_id, source_line_id=line_id,
-                  actor_id=actor, note=note, occurred_at=at)
+    usable, reserved, damaged = d3(usable), d3(reserved), d3(damaged)
+    b["usable"] += usable
+    b["reserved"] += reserved
+    b["damaged"] += damaged
+    assert b["usable"] >= 0 and 0 <= b["reserved"] <= b["usable"] and b["damaged"] >= 0, (pid, wid, mtype)
+    qty = usable if usable != 0 else reserved if reserved != 0 else damaged
+    movements.add(id=nid("mov"), balance_id=(pid, wid), product_id=pid, warehouse_id=wid, movement_type=mtype,
+                  quantity=qty, usable_delta=usable, reserved_delta=reserved, damaged_delta=damaged,
+                  usable_after=d3(b["usable"]), source_type=src_type, source_id=src_id, source_line_id=line_id,
+                  event_key=event_key, actor_id=actor, note=note, occurred_at=at)
 
 
 def log(actor, action, etype, eid, ref, wid, details, at):
+    # The backend stores audit details as {"message": "..."}.
+    if isinstance(details, dict):
+        details = {"message": ", ".join(f"{k}: {v}" for k, v in details.items())}
     audit.add(id=nid("aud"), actor_id=actor, action=action, entity_type=etype, entity_id=eid,
               reference=ref, warehouse_id=wid, details=details, created_at=at)
 
@@ -249,8 +266,8 @@ for pid, p in PRODUCT.items():
         if wid != 1:
             base = (base * Decimal("0.8")).to_integral_value()
         opening_id += 1
-        move(pid, wid, "OPENING", d3(base), "OPENING", opening_id, opening_id, ADMIN,
-             START, "Opening balance")
+        move(pid, wid, "OPENING", base, 0, 0, "OPENING", opening_id, opening_id, f"opening:{pid}:{wid}",
+             ADMIN, START, "Opening balance")
 log(ADMIN, "OPENING_BALANCES_LOADED", "Warehouse", None, None, None, {"rows": opening_id}, START)
 
 # Events
@@ -268,13 +285,14 @@ def plan_purchase(created, supplier_id, wid, lines, final_status, damaged=None, 
     po_id = nid("po")
     cur = SUPPLIER[supplier_id]["currency"]
     number = f"PO-2026-{po_id:04d}"
+    # Orders are in USD. Each line keeps the supplier offer and the rate used (1 offer unit = rate USD).
+    rate = d10(Decimal(1) / USD_RATES[cur])
     items = []
     for pid, qty in lines:
-        price = OFFERS[(supplier_id, pid)][0]
-        items.append({"id": nid("poi"), "pid": pid, "qty": d3(qty), "price": price,
+        offer = OFFERS[(supplier_id, pid)][0]
+        items.append({"id": nid("poi"), "pid": pid, "qty": d3(qty), "price": d4(offer * rate), "offer": d4(offer),
                       "received": Decimal(0), "damaged": Decimal(0)})
-    subtotal = d2(sum(d2(i["qty"] * i["price"]) for i in items))
-    rate = USD_RATES[cur]
+    subtotal = d4(sum(d4(i["qty"] * i["price"]) for i in items))
     creator, approver = 2, ADMIN  # only an admin approves (SRS 4.1)
     lead = OFFERS[(supplier_id, lines[0][0])][2]
     t_sub = created + timedelta(hours=random.randint(1, 5))
@@ -291,7 +309,7 @@ def plan_purchase(created, supplier_id, wid, lines, final_status, damaged=None, 
           "status": "DRAFT", "created": created, "updated": created, "eta": None, "email": "NOT_SENT",
           "email_at": None, "submitted": None, "approved_at": None, "approved_by": None,
           "reject": None, "confirmed": None, "received": None, "cancelled": None,
-          "payment": "UNPAID", "notes": None}
+          "payment": "UNPAID", "notes": None, "reference": None}
     PO_LIST.append(po)
 
     def ev(fr, to, typ, actor, at, reason=None):
@@ -301,7 +319,7 @@ def plan_purchase(created, supplier_id, wid, lines, final_status, damaged=None, 
 
     def created_ev():
         ev(None, "DRAFT", "CREATED", creator, created)
-        log(creator, "PO_CREATED", "PurchaseOrder", po_id, number, wid, {"total": str(subtotal), "currency": cur}, created)
+        log(creator, "PO_CREATED", "PurchaseOrder", po_id, number, wid, {"total": str(subtotal), "currency": "USD"}, created)
     events.append((created, 1, created_ev))
     if final_status == "DRAFT":
         return
@@ -330,6 +348,14 @@ def plan_purchase(created, supplier_id, wid, lines, final_status, damaged=None, 
 
     def mail():
         po["email"], po["email_at"] = "SENT", t_mail
+        s = SUPPLIER[supplier_id]
+        emails.add(id=len(emails.rows) + 1, order_id=po_id, supplier_id=supplier_id, recipient=s["email"],
+                   subject="Purchase order " + number,
+                   content=f"Purchase order {number}\nSupplier: {s['name']}\nOrder date: {created.date()}\n"
+                           + "".join(f"{PRODUCT[i['pid']]['sku']} | {i['qty']} | USD {i['price']}\n" for i in items)
+                           + f"Total USD: {subtotal}\nPlease confirm availability and expected delivery.",
+                   status="SENT", message_id=f"<{number.lower()}.1@scwms.demo>", thread_id=number.lower(),
+                   created_at=t_app, attempted_at=t_mail, sent_at=t_mail, mongo_synced=True)
         log(None, "PO_EMAIL_SENT", "PurchaseOrder", po_id, number, wid, {"provider": "smtp"}, t_mail)
     events.append((t_mail, 1, mail))
 
@@ -347,6 +373,7 @@ def plan_purchase(created, supplier_id, wid, lines, final_status, damaged=None, 
     def confirm():
         ev("AWAITING_CONFIRMATION", "CONFIRMED", "SUPPLIER_CONFIRMED", creator, t_conf)
         po["confirmed"], po["eta"] = t_conf, eta
+        po["reference"] = f"{SUPPLIER[supplier_id]['code']}-{po_id:04d}"
     events.append((t_conf, 1, confirm))
     if final_status == "CONFIRMED":
         return
@@ -369,10 +396,8 @@ def plan_purchase(created, supplier_id, wid, lines, final_status, damaged=None, 
             receipt_items.add(id=gri, receipt_id=gr_id, purchase_order_item_id=it["id"], product_id=it["pid"],
                               accepted_qty=d3(acc), damaged_qty=dmg,
                               notes="Broken packaging" if dmg else None)
-            if acc > 0:
-                move(it["pid"], wid, "RECEIPT", acc, "RECEIPT", gr_id, gri, staff, t_recv, number)
-            if dmg > 0:
-                move(it["pid"], wid, "DAMAGED", dmg, "RECEIPT", gr_id, gri, staff, t_recv, number)
+            move(it["pid"], wid, "PURCHASE_RECEIPT", acc, 0, dmg, "RECEIPT", gr_id, gri,
+                 f"receipt:{gr_id}:{it['id']}", staff, t_recv, number)
             it["received"], it["damaged"] = d3(acc), dmg
         ev("IN_TRANSIT", "RECEIVED", "RECEIVED", staff, t_recv)
         po["received"] = t_recv
@@ -439,10 +464,11 @@ def plan_sale(created, cust, final_status):
         for pid, qty in lines:
             soi = nid("soi")
             res = nid("res")
-            B(pid, wid)["reserved"] += qty
-            so["items"].append({"id": soi, "pid": pid, "qty": qty, "price": d2(PRODUCT[pid]["price"]), "res": res})
-        so["subtotal"] = d2(sum(d2(i["qty"] * i["price"]) for i in so["items"]))
-        so["discount"] = d2(so["subtotal"] * Decimal("0.05")) if so["subtotal"] > 500 else Decimal("0.00")
+            move(pid, wid, "RESERVE", 0, qty, 0, "SALES_ORDER", so_id, soi, f"reserve:{soi}", SALES_EMP, created,
+                 so["number"])
+            so["items"].append({"id": soi, "pid": pid, "qty": qty, "price": d4(PRODUCT[pid]["price"]), "res": res})
+        so["subtotal"] = d4(sum(d4(i["qty"] * i["price"]) for i in so["items"]))
+        so["discount"] = Decimal("0.0000")  # the backend's create API has no discount
         so["shipment"] = nid("shp")  # created with the order (SRS 4.3)
         so["status"], so["updated"] = "RESERVED", created
         SO_LIST.append(so)
@@ -458,7 +484,8 @@ def plan_sale(created, cust, final_status):
             if so.get("skip"):
                 return
             for it in so["items"]:
-                B(it["pid"], wid)["reserved"] -= it["qty"]
+                move(it["pid"], wid, "RELEASE", 0, -it["qty"], 0, "SALES_ORDER", so["id"], it["id"],
+                     f"release:{it['id']}", SALES_EMP, t_c, so["number"])
             so["status"], so["updated"], so["cancelled"] = "CANCELLED", t_c, t_c
             log(SALES_EMP, "SO_CANCELLED", "SalesOrder", so["id"], so["number"], wid,
                 {"reason": "Customer changed the order"}, t_c)
@@ -480,8 +507,8 @@ def plan_sale(created, cust, final_status):
             return
         staff = WAREHOUSE_STAFF[wid]
         for it in so["items"]:
-            B(it["pid"], wid)["reserved"] -= it["qty"]
-            move(it["pid"], wid, "DISPATCH", -it["qty"], "SHIPMENT", so["shipment"], it["id"], staff, t_disp, so["number"])
+            move(it["pid"], wid, "SALE_DISPATCH", -it["qty"], -it["qty"], 0, "SALES_ORDER", so["id"], it["id"],
+                 f"dispatch:{it['id']}", staff, t_disp, so["number"])
         so["status"], so["updated"], so["dispatched"] = "IN_TRANSIT", t_disp, t_disp
         log(staff, "SHIPMENT_DISPATCHED", "SalesOrder", so["id"], so["number"], wid, None, t_disp)
     events.append((t_disp, 2, dispatch))
@@ -532,10 +559,11 @@ adj_events = [
 ]
 for at, pid, wid, qty, note in adj_events:
     def adj(at=at, pid=pid, wid=wid, qty=qty, note=note):
-        aid = 100 + len([m for m in movements.rows if m[3] == "ADJUSTMENT"]) + 1
+        aid = 100 + len([m for m in movements.rows if m[movements.cols.index("movement_type")] == "ADJUSTMENT"]) + 1
         q = max(qty, -(B(pid, wid)["usable"] - B(pid, wid)["reserved"]))
         if q < 0:
-            move(pid, wid, "ADJUSTMENT", q, "ADJUSTMENT", aid, aid, WAREHOUSE_STAFF[wid], at, note)
+            move(pid, wid, "ADJUSTMENT", q, 0, 0, "ADJUSTMENT", aid, aid, f"adjustment:{aid}",
+                 WAREHOUSE_STAFF[wid], at, note)
             log(WAREHOUSE_STAFF[wid], "STOCK_ADJUSTED", "InventoryBalance", None, PRODUCT[pid]["sku"], wid,
                 {"quantity": str(q), "note": note}, at)
     events.append((at, 2, adj))
@@ -557,10 +585,8 @@ for po in PO_LIST:
     total = po["subtotal"]
     is_live = po["status"] not in ("DRAFT", "PENDING_APPROVAL", "REJECTED")
     pos.add(id=po["id"], order_number=po["number"], supplier_id=po["supplier"], warehouse_id=po["wid"],
-            status=po["status"], currency=po["cur"], subtotal=po["subtotal"], total=total,
-            exchange_rate_to_usd=po["rate"].quantize(Decimal("0.00000001")),
-            exchange_rate_at=po["created"] + timedelta(minutes=5),
-            total_usd=d2(total / po["rate"]), expected_arrival=po["eta"],
+            order_date=po["created"].date(), status=po["status"], currency="USD", subtotal=po["subtotal"],
+            total=total, total_usd=total, expected_arrival=po["eta"], supplier_reference=po["reference"],
             payment_status=po["payment"], email_send_status=po["email"] if is_live else "NOT_SENT",
             email_sent_at=po["email_at"], notes=po["notes"], created_by=po["creator"],
             submitted_at=po["submitted"], approved_by=po["approved_by"], approved_at=po["approved_at"],
@@ -568,18 +594,22 @@ for po in PO_LIST:
             cancelled_at=po["cancelled"], created_at=po["created"], updated_at=po["updated"])
     for it in po["items"]:
         po_items.add(id=it["id"], purchase_order_id=po["id"], product_id=it["pid"], quantity=it["qty"],
-                     unit_price=it["price"], received_qty=it["received"], damaged_qty=it["damaged"])
+                     unit_price=it["price"], received_qty=it["received"], damaged_qty=it["damaged"],
+                     offer_currency=po["cur"], offer_unit_price=it["offer"], exchange_rate=po["rate"],
+                     exchange_rate_at=po["created"] - timedelta(minutes=5),
+                     exchange_rate_source="IDENTITY" if po["cur"] == "USD" else "DEMO_RATE")
 
 SHIPMENT_STATUS = {"RESERVED": "PENDING_PREPARATION", "PREPARING": "PREPARING", "IN_TRANSIT": "IN_TRANSIT",
                    "COMPLETED": "DELIVERED", "CANCELLED": "CANCELLED"}
 
 for so in SO_LIST:
     wid = so["wid"]
-    addr = {"label": "Main", "line1": f"Building {10 + so['cust']}, Main Street",
-            "city": CUSTOMER_CITY[so["cust"]], "country": "Palestine"}
+    addr = {"address": f"Building {10 + so['cust']}, Main Street, {CUSTOMER_CITY[so['cust']]}, Palestine"}
     sos.add(id=so["id"], order_number=so["number"], customer_id=so["cust"], warehouse_id=wid, status=so["status"],
             currency="USD", subtotal=so["subtotal"], discount=so["discount"],
-            total=so["subtotal"] - so["discount"], delivery_address_snapshot=addr, notes=None, created_by=SALES_EMP,
+            total=so["subtotal"] - so["discount"], delivery_address_snapshot=addr,
+            contact_name_snapshot=CUSTOMER_CONTACT[so["cust"]][0], contact_phone_snapshot=CUSTOMER_CONTACT[so["cust"]][1],
+            notes=None, created_by=SALES_EMP,
             cancelled_by=SALES_EMP if so["status"] == "CANCELLED" else None, cancelled_at=so.get("cancelled"),
             cancel_reason="Customer changed the order" if so["status"] == "CANCELLED" else None,
             created_at=so["created"], updated_at=so["updated"])
@@ -598,24 +628,29 @@ for so in SO_LIST:
                   carrier="Own fleet" if wid != 3 else "South Express",
                   prepared_by=staff if prepared else None, prepared_at=prepared,
                   dispatched_by=staff if so.get("dispatched") else None, dispatched_at=so.get("dispatched"),
-                  delivered_at=so.get("delivered"), created_at=so["created"], updated_at=so["updated"])
+                  delivered_by=staff if so.get("delivered") else None, delivered_at=so.get("delivered"), created_at=so["created"], updated_at=so["updated"])
 
+BALANCE_ID = {}
 for i, ((pid, wid), b) in enumerate(sorted(bal.items()), start=1):
+    BALANCE_ID[(pid, wid)] = i
     balances.add(id=i, product_id=pid, warehouse_id=wid, usable_physical=d3(b["usable"]),
                  reserved=d3(b["reserved"]), damaged=d3(b["damaged"]))
+col = movements.cols.index("balance_id")
+for row in movements.rows:
+    row[col] = BALANCE_ID[row[col]]
 
 shipments.rows.sort(key=lambda r: r[0])
 
 ORDER = ["warehouses", "employees", "employee_warehouses", "products", "suppliers", "supplier_products",
          "customers", "customer_addresses", "purchase_orders", "purchase_order_items", "purchase_order_events",
-         "receipts", "receipt_items", "inventory_balances", "stock_movements", "sales_orders",
+         "purchase_email_dispatches", "receipts", "receipt_items", "inventory_balances", "stock_movements", "sales_orders",
          "sales_order_items", "stock_reservations", "shipments", "audit_events"]
 
 print("-- SCWMS demo data, generated by tools/generate_demo_data.py. Edit the generator, not this file.")
 print("-- Development and demo only, never production.")
-print(f"-- Demo accounts, all with password {DEMO_PASSWORD}:")
+print(f"-- Demo accounts, all with password {DEMO_PASSWORD} (each must change it at first sign-in):")
 for e in EMP:
-    print(f"--   {e[3]:<12} {e[2]:<34} {e[4]}")
+    print(f"--   {e[3]:<6} {e[2]:<34} {e[4]}")
 print()
 print("SET NAMES utf8mb4;")
 print("SET time_zone = '+00:00';")

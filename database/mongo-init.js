@@ -16,6 +16,18 @@ const target = db.getSiblingDB(dbName);
 const ID = { bsonType: ['int', 'long'], minimum: 1 };
 const DATE = { bsonType: 'date' };
 
+// Older user_preferences documents may hold emailNotifications as a single boolean.
+// Turn it into the object form (same value for each flag) before the validator is applied.
+function migrateEmailNotifications() {
+  if (target.getCollectionNames().indexOf('user_preferences') === -1) return;
+  [true, false].forEach(function (flag) {
+    target.getCollection('user_preferences').updateMany(
+      { emailNotifications: flag },
+      { $set: { emailNotifications: { purchaseApprovals: flag, lowStock: flag, deliveryDelays: flag } } });
+  });
+}
+migrateEmailNotifications();
+
 function ensureCollection(name, schema, extra) {
   const options = Object.assign({
     validator: { $jsonSchema: schema },
@@ -33,7 +45,9 @@ function ensureCollection(name, schema, extra) {
   return target.getCollection(name);
 }
 
-// 01 user_preferences: one document per employee
+// 01 user_preferences: one document per employee.
+// The backend upserts employeeId, theme, pageSize and updatedAt, and sets emailNotifications
+// (all false) on insert; notifications by email are not enabled yet.
 const userPreferences = ensureCollection('user_preferences', {
   bsonType: 'object',
   required: ['employeeId', 'theme', 'pageSize', 'emailNotifications', 'updatedAt'],
@@ -43,7 +57,7 @@ const userPreferences = ensureCollection('user_preferences', {
     _class: { bsonType: 'string' },
     employeeId: ID,
     theme: { enum: ['LIGHT', 'DARK', 'SYSTEM'] },
-    pageSize: { enum: [10, 20, 50, 100] },
+    pageSize: { enum: [10, 20, 25, 50, 100] },
     language: { enum: ['en', 'ar'] },
     displayCurrency: { enum: ['USD', 'EUR', 'ILS'] },
     defaultWarehouseId: { bsonType: ['int', 'long', 'null'] },
@@ -105,7 +119,9 @@ notifications.createIndex({ employeeId: 1, readAt: 1, createdAt: -1 }, { name: '
 notifications.createIndex({ employeeId: 1, eventKey: 1 }, { unique: true, name: 'uq_employee_event' });
 notifications.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'ttl_expires' });
 
-// 03 purchase_order_messages: supplier correspondence for each PO
+// 03 purchase_order_messages: supplier correspondence for each PO.
+// The backend upserts each sent Gmail message by provider + providerMessageId.
+// Order numbers: PO-2026-0012 (older data) or PO-2026-<16 hex digits> (backend).
 const poMessages = ensureCollection('purchase_order_messages', {
   bsonType: 'object',
   required: ['purchaseOrderId', 'orderNumber', 'supplierId', 'direction', 'status', 'to', 'subject', 'messageAt'],
@@ -113,7 +129,7 @@ const poMessages = ensureCollection('purchase_order_messages', {
     _id: { bsonType: 'objectId' },
     _class: { bsonType: 'string' },
     purchaseOrderId: ID,
-    orderNumber: { bsonType: 'string', pattern: '^PO-[0-9]{4}-[0-9]{4,}$' },
+    orderNumber: { bsonType: 'string', pattern: '^PO-[0-9]{4}-[A-F0-9]{4,16}$' },
     supplierId: ID,
     direction: { enum: ['OUTBOUND', 'INBOUND'] },
     channel: { enum: ['EMAIL'] },
