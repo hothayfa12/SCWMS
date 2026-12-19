@@ -107,11 +107,11 @@ INSERT INTO purchase_order_items (id, purchase_order_id, product_id, quantity, u
                                   offer_currency, offer_unit_price, exchange_rate, exchange_rate_at, exchange_rate_source)
 SELECT i.id, i.purchase_order_id, i.product_id, i.quantity,
        CASE WHEN po.currency = 'USD' THEN i.unit_price
-            ELSE ROUND(i.unit_price * ROUND(1 / po.exchange_rate_to_usd, 10), 4) END,
+            ELSE ROUND(i.unit_price * ROUND(1.0000000000000 / po.exchange_rate_to_usd, 10), 4) END,
        i.received_qty, i.damaged_qty,
        IF(po.currency = 'USD', NULL, po.currency),
        IF(po.currency = 'USD', NULL, i.unit_price),
-       IF(po.currency = 'USD', NULL, ROUND(1 / po.exchange_rate_to_usd, 10)),
+       IF(po.currency = 'USD', NULL, ROUND(1.0000000000000 / po.exchange_rate_to_usd, 10)),
        IF(po.currency = 'USD', NULL, po.exchange_rate_at),
        IF(po.currency = 'USD', NULL, 'ORDER_RATE_BEFORE_MIGRATION')
 FROM scwms.purchase_order_items i
