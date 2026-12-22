@@ -53,7 +53,7 @@ public class GlobalErrors {
         return error(409,"CONCURRENT_UPDATE","Retry the operation with the same idempotency key",List.of());
     }
     @ExceptionHandler(Exception.class) public ResponseEntity<Object> other(Exception e) {
-        LOG.error("Unexpected request failure: {}",e.getClass().getName());
+        LOG.error("Unexpected request failure", e);
         return error(500,"INTERNAL_ERROR","Unexpected server error",List.of());
     }
 }
