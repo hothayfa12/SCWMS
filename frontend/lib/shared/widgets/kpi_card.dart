@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme/scwms_theme.dart';
+
+class KpiCard extends StatelessWidget {
+  const KpiCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    this.icon,
+    this.iconColor,
+    this.subtitleColor,
+  });
+
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData? icon;
+  final Color? iconColor;
+  final Color? subtitleColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: ScwmsColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ScwmsColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: ScwmsColors.textSecondary,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+              if (icon != null) ...[
+                const SizedBox(width: 8),
+                Icon(
+                  icon,
+                  size: 18,
+                  color: iconColor ?? ScwmsColors.textSecondary,
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              color: ScwmsColors.textPrimary,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: subtitleColor ?? ScwmsColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
