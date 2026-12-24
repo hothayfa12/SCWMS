@@ -123,7 +123,15 @@ class _ProductFormDialogState extends ConsumerState<ProductFormDialog> {
       }
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(
+          () =>
+              _error =
+                  e.isConflict
+                      ? 'Version conflict (409): ${e.message} Close this dialog, refresh products, and try again.'
+                      : e.message,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -438,7 +446,15 @@ class _CategoryFormDialogState extends ConsumerState<CategoryFormDialog> {
           );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(
+          () =>
+              _error =
+                  e.isConflict
+                      ? 'Version conflict (409): ${e.message} Close this dialog, refresh products, and try again.'
+                      : e.message,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -585,7 +601,15 @@ class _UnitFormDialogState extends ConsumerState<UnitFormDialog> {
           );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(
+          () =>
+              _error =
+                  e.isConflict
+                      ? 'Version conflict (409): ${e.message} Close this dialog, refresh products, and try again.'
+                      : e.message,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

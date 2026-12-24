@@ -48,8 +48,10 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
   late Set<String> _selectedWarehouses;
   bool _saving = false;
   ApiFailure? _error;
+  String? _warehouseError;
 
   bool get _isEdit => widget.existing != null;
+  bool get _requiresWarehouse => _role == 'WO' && _status == 'ACTIVE';
 
   @override
   void initState() {
@@ -71,7 +73,17 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    final formValid = _formKey.currentState!.validate();
+    final missingWarehouse = _requiresWarehouse && _selectedWarehouses.isEmpty;
+    if (missingWarehouse) {
+      setState(() {
+        _warehouseError =
+            'Active Warehouse Officers must have at least one assigned warehouse.';
+      });
+    } else if (_warehouseError != null) {
+      setState(() => _warehouseError = null);
+    }
+    if (!formValid || missingWarehouse) return;
     setState(() {
       _saving = true;
       _error = null;
@@ -103,7 +115,15 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
     } on ApiFailure catch (e) {
       if (mounted) {
         setState(() {
-          _error = e;
+          _error =
+              e.isConflict
+                  ? ApiFailure(
+                    statusCode: e.statusCode,
+                    code: e.code,
+                    message:
+                        '${e.message} Close this dialog, reload employees, and retry.',
+                  )
+                  : e;
           _saving = false;
         });
       }
@@ -194,7 +214,11 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
                             child: Text('Sales Officer'),
                           ),
                         ],
-                        onChanged: (v) => setState(() => _role = v ?? _role),
+                        onChanged:
+                            (v) => setState(() {
+                              _role = v ?? _role;
+                              if (!_requiresWarehouse) _warehouseError = null;
+                            }),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -216,15 +240,23 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
                           ),
                         ],
                         onChanged:
-                            (v) => setState(() => _status = v ?? _status),
+                            (v) => setState(() {
+                              _status = v ?? _status;
+                              if (!_requiresWarehouse) _warehouseError = null;
+                            }),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Assigned Warehouses',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                Text(
+                  _requiresWarehouse
+                      ? 'Assigned Warehouses * (Required for Active Warehouse Officer)'
+                      : 'Assigned Warehouses',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 if (widget.warehouses.isEmpty)
@@ -239,7 +271,12 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
                   Container(
                     constraints: const BoxConstraints(maxHeight: 160),
                     decoration: BoxDecoration(
-                      border: Border.all(color: ScwmsColors.borderOf(context)),
+                      border: Border.all(
+                        color:
+                            _warehouseError != null
+                                ? ScwmsColors.error
+                                : ScwmsColors.borderOf(context),
+                      ),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: ListView(
@@ -254,6 +291,7 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
                               setState(() {
                                 if (checked == true) {
                                   _selectedWarehouses.add(w.id);
+                                  _warehouseError = null;
                                 } else {
                                   _selectedWarehouses.remove(w.id);
                                 }
@@ -263,6 +301,17 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
                       ],
                     ),
                   ),
+                if (_warehouseError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _warehouseError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: ScwmsColors.errorFg,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

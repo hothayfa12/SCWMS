@@ -153,6 +153,12 @@ class AuthController extends StateNotifier<AuthState> {
     );
   }
 
+  Future<UserPreferences> refreshPreferences() async {
+    final prefs = await _repo.getPreferences();
+    state = state.copyWith(preferences: prefs, clearError: true);
+    return prefs;
+  }
+
   Future<UserPreferences> savePreferences(UserPreferences prefs) async {
     final saved = await _repo.savePreferences(prefs);
     state = state.copyWith(preferences: saved, clearError: true);

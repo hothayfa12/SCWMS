@@ -95,6 +95,16 @@ class _WarehouseDetailsScreenState
   Future<void> _removeEmployee(UserProfile emp) async {
     final nextIds =
         emp.warehouseIds.where((id) => id != widget.warehouseId).toList();
+    if (emp.role == UserRole.wo && emp.status == 'ACTIVE' && nextIds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Active Warehouse Officers must keep at least one assigned warehouse.',
+          ),
+        ),
+      );
+      return;
+    }
     try {
       await ref
           .read(warehouseRepositoryProvider)

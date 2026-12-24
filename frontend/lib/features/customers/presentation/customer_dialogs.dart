@@ -134,7 +134,15 @@ class _CustomerFormDialogState extends ConsumerState<CustomerFormDialog> {
           );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(
+          () =>
+              _error =
+                  e.isConflict
+                      ? 'Version conflict (409): ${e.message} Close this dialog, refresh customers, and try again.'
+                      : e.message,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

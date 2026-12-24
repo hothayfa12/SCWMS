@@ -66,6 +66,9 @@ class ScwmsColors {
 
   static Color tableHeaderOf(BuildContext context) =>
       isDark(context) ? const Color(0xFF0F172A) : tableHeader;
+
+  static Color backgroundOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF0F172A) : background;
 }
 
 class ScwmsTheme {

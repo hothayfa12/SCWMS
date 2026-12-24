@@ -74,7 +74,15 @@ class _WarehouseFormDialogState extends ConsumerState<WarehouseFormDialog> {
           );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(
+          () =>
+              _error =
+                  e.isConflict
+                      ? 'Version conflict (409): ${e.message} Close this dialog, refresh warehouses, and try again.'
+                      : e.message,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -289,6 +297,16 @@ class _AssignEmployeeDialogState extends ConsumerState<AssignEmployeeDialog> {
   Future<void> _save() async {
     final emp = _selectedEmployee;
     if (emp == null) return;
+    if (emp.role == UserRole.wo &&
+        emp.status == 'ACTIVE' &&
+        _selectedWarehouseIds.isEmpty) {
+      setState(
+        () =>
+            _error =
+                'Active Warehouse Officers must have at least one assigned warehouse.',
+      );
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -303,7 +321,15 @@ class _AssignEmployeeDialogState extends ConsumerState<AssignEmployeeDialog> {
           );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(
+          () =>
+              _error =
+                  e.isConflict
+                      ? 'Version conflict (409): ${e.message} Close this dialog, refresh warehouses, and try again.'
+                      : e.message,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -58,7 +58,7 @@ void main() {
       // Switch to Security & Preferences tab
       await tester.tap(find.text('Security'));
       await tester.pumpAndSettle();
-      expect(find.text('Display & Table Preferences'), findsOneWidget);
+      expect(find.text('Display & Notification Preferences'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Save Preferences'));
       await tester.tap(find.text('Save Preferences'));

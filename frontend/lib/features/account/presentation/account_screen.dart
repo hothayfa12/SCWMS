@@ -24,10 +24,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   int _selectedTab = 0; // 0 = Profile, 1 = Security
   bool _savingProfile = false;
   bool _savingPrefs = false;
+  bool _loadingPrefs = false;
+  bool _prefsLoaded = false;
+  String? _prefsLoadError;
   String? _statusMessage;
   bool _statusIsError = false;
   String _selectedTheme = 'LIGHT';
   int _selectedPageSize = 20;
+  bool _emailNotifications = false;
 
   @override
   void initState() {
@@ -35,8 +39,55 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final auth = ref.read(authControllerProvider);
     _nameCtrl = TextEditingController(text: auth.user?.fullName ?? '');
     _emailCtrl = TextEditingController(text: auth.user?.email ?? '');
-    _selectedTheme = auth.preferences?.theme ?? 'LIGHT';
-    _selectedPageSize = auth.preferences?.pageSize ?? 20;
+    if (auth.preferences != null) {
+      _applyPreferences(auth.preferences!);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _loadPreferences();
+      }
+    });
+  }
+
+  void _applyPreferences(UserPreferences prefs) {
+    _selectedTheme = prefs.theme;
+    _selectedPageSize = prefs.pageSize;
+    _emailNotifications = prefs.emailNotifications;
+    _prefsLoaded = true;
+    _prefsLoadError = null;
+  }
+
+  Future<void> _loadPreferences() async {
+    final user = ref.read(authControllerProvider).user;
+    if (user == null || user.mustChangePassword) return;
+    setState(() {
+      _loadingPrefs = true;
+      _prefsLoadError = null;
+    });
+    try {
+      final prefs =
+          await ref.read(authControllerProvider.notifier).refreshPreferences();
+      if (mounted) {
+        setState(() {
+          _applyPreferences(prefs);
+          _loadingPrefs = false;
+        });
+      }
+    } on ApiFailure catch (e) {
+      if (mounted) {
+        setState(() {
+          _loadingPrefs = false;
+          _prefsLoadError = e.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadingPrefs = false;
+          _prefsLoadError = 'Unable to load saved preferences.';
+        });
+      }
+    }
   }
 
   @override
@@ -78,22 +129,31 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Future<void> _savePreferences() async {
+    if (!_prefsLoaded) {
+      setState(() {
+        _statusMessage =
+            'Preferences have not finished loading. Retry before saving so existing settings are not overwritten.';
+        _statusIsError = true;
+      });
+      return;
+    }
     setState(() {
       _savingPrefs = true;
       _statusMessage = null;
     });
     try {
-      await ref
+      final saved = await ref
           .read(authControllerProvider.notifier)
           .savePreferences(
             UserPreferences(
               theme: _selectedTheme,
               pageSize: _selectedPageSize,
-              emailNotifications: false,
+              emailNotifications: _emailNotifications,
             ),
           );
       if (mounted) {
         setState(() {
+          _applyPreferences(saved);
           _savingPrefs = false;
           _statusMessage = 'Preferences saved.';
           _statusIsError = false;
@@ -332,8 +392,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       TextFormField(
                         initialValue: user.role.displayLabel,
                         readOnly: true,
-                        decoration: const InputDecoration(
-                          fillColor: ScwmsColors.background,
+                        decoration: InputDecoration(
+                          fillColor: ScwmsColors.backgroundOf(context),
                         ),
                       ),
                     ],
@@ -355,8 +415,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       TextFormField(
                         initialValue: user.assignedWarehousesLabel,
                         readOnly: true,
-                        decoration: const InputDecoration(
-                          fillColor: ScwmsColors.background,
+                        decoration: InputDecoration(
+                          fillColor: ScwmsColors.backgroundOf(context),
                         ),
                       ),
                     ],
@@ -394,6 +454,58 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Widget _buildSecurityPreferencesCard(UserProfile user) {
+    final themeDropdown = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Theme Preference',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          key: const Key('preferences_theme_dropdown'),
+          value: _selectedTheme,
+          isExpanded: true,
+          items: const [
+            DropdownMenuItem(value: 'LIGHT', child: Text('Light')),
+            DropdownMenuItem(value: 'DARK', child: Text('Dark')),
+            DropdownMenuItem(value: 'SYSTEM', child: Text('System')),
+          ],
+          onChanged:
+              _savingPrefs
+                  ? null
+                  : (v) => setState(() => _selectedTheme = v ?? 'LIGHT'),
+        ),
+      ],
+    );
+
+    final pageSizeDropdown = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Default Table Page Size',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<int>(
+          key: const Key('preferences_page_size_dropdown'),
+          value: _selectedPageSize,
+          isExpanded: true,
+          items: const [
+            DropdownMenuItem(value: 10, child: Text('10 rows')),
+            DropdownMenuItem(value: 20, child: Text('20 rows')),
+            DropdownMenuItem(value: 25, child: Text('25 rows')),
+            DropdownMenuItem(value: 50, child: Text('50 rows')),
+            DropdownMenuItem(value: 100, child: Text('100 rows')),
+          ],
+          onChanged:
+              _savingPrefs
+                  ? null
+                  : (v) => setState(() => _selectedPageSize = v ?? 20),
+        ),
+      ],
+    );
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -404,79 +516,141 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Display & Table Preferences',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: ScwmsColors.textPrimaryOf(context),
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Stored per employee in MongoDB (/api/v1/me/preferences).',
-            style: TextStyle(fontSize: 13, color: ScwmsColors.textSecondary),
-          ),
-          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Theme Preference',
+                    Text(
+                      'Display & Notification Preferences',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
+                        color: ScwmsColors.textPrimaryOf(context),
                       ),
                     ),
                     const SizedBox(height: 6),
-                    DropdownButtonFormField<String>(
-                      value: _selectedTheme,
-                      items: const [
-                        DropdownMenuItem(value: 'LIGHT', child: Text('Light')),
-                        DropdownMenuItem(value: 'DARK', child: Text('Dark')),
-                        DropdownMenuItem(
-                          value: 'SYSTEM',
-                          child: Text('System'),
-                        ),
-                      ],
-                      onChanged:
-                          (v) => setState(() => _selectedTheme = v ?? 'LIGHT'),
+                    Text(
+                      'Stored per employee in MongoDB (/api/v1/me/preferences).',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: ScwmsColors.textSecondaryOf(context),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Default Table Page Size',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    DropdownButtonFormField<int>(
-                      value: _selectedPageSize,
-                      items: const [
-                        DropdownMenuItem(value: 10, child: Text('10 rows')),
-                        DropdownMenuItem(value: 20, child: Text('20 rows')),
-                        DropdownMenuItem(value: 25, child: Text('25 rows')),
-                        DropdownMenuItem(value: 50, child: Text('50 rows')),
-                        DropdownMenuItem(value: 100, child: Text('100 rows')),
-                      ],
-                      onChanged:
-                          (v) => setState(() => _selectedPageSize = v ?? 20),
-                    ),
-                  ],
+              if (_loadingPrefs)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-              ),
             ],
+          ),
+          if (_prefsLoadError != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: ScwmsColors.errorBg,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: ScwmsColors.error.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    size: 18,
+                    color: ScwmsColors.errorFg,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _prefsLoadError!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: ScwmsColors.errorFg,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _loadingPrefs ? null : _loadPreferences,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth < 460) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    themeDropdown,
+                    const SizedBox(height: 14),
+                    pageSizeDropdown,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: themeDropdown),
+                  const SizedBox(width: 16),
+                  Expanded(child: pageSizeDropdown),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 18),
+          Container(
+            decoration: BoxDecoration(
+              color: ScwmsColors.backgroundOf(context),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
+            ),
+            child: SwitchListTile(
+              key: const Key('email_notifications_switch'),
+              contentPadding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 14,
+                vertical: 6,
+              ),
+              secondary: Icon(
+                _emailNotifications
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                color:
+                    _emailNotifications
+                        ? ScwmsColors.primary
+                        : ScwmsColors.textSecondaryOf(context),
+              ),
+              title: Text(
+                'Email Notifications',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: ScwmsColors.textPrimaryOf(context),
+                ),
+              ),
+              subtitle: Text(
+                'Receive operational email alerts for purchase order approvals, low stock thresholds, and overdue deliveries.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: ScwmsColors.textSecondaryOf(context),
+                ),
+              ),
+              value: _emailNotifications,
+              activeColor: ScwmsColors.primary,
+              onChanged:
+                  (_savingPrefs || _loadingPrefs || !_prefsLoaded)
+                      ? null
+                      : (v) => setState(() => _emailNotifications = v),
+            ),
           ),
           const SizedBox(height: 18),
           Column(
@@ -508,45 +682,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color:
-                  ScwmsColors.isDark(context)
-                      ? ScwmsColors.primary.withValues(alpha: 0.12)
-                      : ScwmsColors.infoBg.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: ScwmsColors.primary.withValues(alpha: 0.25),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.info_outline,
-                  size: 18,
-                  color: ScwmsColors.primary,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Email Delivery Policy: Supplier purchase-order emails are dispatched automatically by the backend Gmail queue on approval. Per-employee email alerts are not enabled by backend policy.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: ScwmsColors.textSecondaryOf(context),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 16),
           Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: ElevatedButton(
-              onPressed: _savingPrefs ? null : _savePreferences,
+              key: const Key('save_preferences_button'),
+              onPressed:
+                  (_savingPrefs || _loadingPrefs || !_prefsLoaded)
+                      ? null
+                      : _savePreferences,
               child:
                   _savingPrefs
                       ? const SizedBox(

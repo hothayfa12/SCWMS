@@ -182,9 +182,32 @@ class UserPreferences {
     );
   }
 
-  Map<String, dynamic> toWriteJson() => {
+  UserPreferences copyWith({
+    String? theme,
+    int? pageSize,
+    bool? emailNotifications,
+  }) {
+    return UserPreferences(
+      theme: theme ?? this.theme,
+      pageSize: pageSize ?? this.pageSize,
+      emailNotifications: emailNotifications ?? this.emailNotifications,
+    );
+  }
+
+  Map<String, dynamic> toWriteJson({bool includeEmailNotifications = true}) => {
     'theme': theme,
     'pageSize': pageSize,
-    'emailNotifications': false, // Backend rejects true while disabled
+    if (includeEmailNotifications) 'emailNotifications': emailNotifications,
   };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UserPreferences &&
+          theme == other.theme &&
+          pageSize == other.pageSize &&
+          emailNotifications == other.emailNotifications;
+
+  @override
+  int get hashCode => Object.hash(theme, pageSize, emailNotifications);
 }
