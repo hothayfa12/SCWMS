@@ -69,6 +69,11 @@ class ScwmsColors {
 
   static Color backgroundOf(BuildContext context) =>
       isDark(context) ? const Color(0xFF0F172A) : background;
+
+  /// Theme-aware semantic error text token ensuring WCAG AA/AAA contrast
+  /// on both light surfaces (`#FFFFFF`) and dark surfaces (`#1E293B`).
+  static Color errorTextOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFFCA5A5) : errorFg;
 }
 
 class ScwmsTheme {

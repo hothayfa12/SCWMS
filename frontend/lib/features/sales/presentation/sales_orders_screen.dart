@@ -262,7 +262,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                       dataRowMinHeight: 52,
                       dataRowMaxHeight: 58,
                       horizontalMargin: 12,
-                      columnSpacing: 12,
+                      columnSpacing: 10,
                       headingRowColor: WidgetStateProperty.all(
                         ScwmsColors.tableHeaderOf(context),
                       ),
@@ -271,10 +271,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                         const DataColumn(label: Text('CUSTOMER')),
                         const DataColumn(label: Text('WAREHOUSE')),
                         const DataColumn(label: Text('CREATED')),
-                        const DataColumn(
-                          label: Text('RESERVED QTY'),
-                          numeric: true,
-                        ),
+                        const DataColumn(label: Text('RES.'), numeric: true),
                         if (showFinancial)
                           const DataColumn(label: Text('TOTAL'), numeric: true),
                         const DataColumn(label: Text('STATUS')),
@@ -285,21 +282,63 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                           DataRow(
                             cells: [
                               DataCell(
-                                Text(
-                                  so.orderNumber,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
+                                Tooltip(
+                                  message: so.orderNumber,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 124,
+                                    ),
+                                    child: Text(
+                                      so.orderNumber,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                              DataCell(Text(so.customerName)),
-                              DataCell(Text(so.warehouseName)),
                               DataCell(
-                                Text(ScwmsFormatters.dateOnly(so.createdAt)),
+                                Tooltip(
+                                  message: so.customerName,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 124,
+                                    ),
+                                    child: Text(
+                                      so.customerName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 92,
+                                  ),
+                                  child: Text(
+                                    so.warehouseName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 13),
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                Text(
+                                  ScwmsFormatters.dateOnly(so.createdAt),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
                               ),
                               DataCell(
                                 Text(
                                   ScwmsFormatters.quantity(so.reservedQuantity),
+                                  style: const TextStyle(fontSize: 13),
                                 ),
                               ),
                               if (showFinancial)
@@ -310,12 +349,22 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                                         : ScwmsFormatters.currency(so.total),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w500,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ),
                               DataCell(StatusBadge.fromStatus(so.status)),
                               DataCell(
                                 TextButton(
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 6,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
                                   onPressed:
                                       () =>
                                           context.go('/sales-orders/${so.id}'),

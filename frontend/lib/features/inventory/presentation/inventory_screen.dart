@@ -352,8 +352,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                               DataCell(
                                 Text(
                                   r.warehouseName,
-                                  style: const TextStyle(
-                                    color: ScwmsColors.textSecondary,
+                                  style: TextStyle(
+                                    color: ScwmsColors.textSecondaryOf(context),
                                   ),
                                 ),
                               ),
@@ -372,7 +372,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                     fontWeight: FontWeight.w700,
                                     color:
                                         r.stockStatus == 'OUT_OF_STOCK'
-                                            ? ScwmsColors.error
+                                            ? ScwmsColors.errorTextOf(context)
                                             : (r.stockStatus == 'LOW_STOCK'
                                                 ? ScwmsColors.warning
                                                 : ScwmsColors.success),
@@ -382,11 +382,18 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                               DataCell(
                                 Text(
                                   ScwmsFormatters.quantity(r.damaged),
+                                  key: ValueKey('damaged_qty_${r.sku}'),
                                   style: TextStyle(
+                                    fontWeight:
+                                        (double.tryParse(r.damaged) ?? 0) > 0
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
                                     color:
                                         (double.tryParse(r.damaged) ?? 0) > 0
-                                            ? ScwmsColors.errorFg
-                                            : ScwmsColors.textSecondary,
+                                            ? ScwmsColors.errorTextOf(context)
+                                            : ScwmsColors.textSecondaryOf(
+                                              context,
+                                            ),
                                   ),
                                 ),
                               ),

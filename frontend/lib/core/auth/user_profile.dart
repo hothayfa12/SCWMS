@@ -66,31 +66,61 @@ class UserProfile {
   bool hasPermission(String permission) => permissions.contains(permission);
 
   bool canAccessRoute(String path) {
-    if (path == '/dashboard' || path == '/account') return true;
-    if (path.startsWith('/products')) return hasPermission('PRODUCT_READ');
-    if (path.startsWith('/suppliers')) return hasPermission('SUPPLIER_READ');
-    if (path == '/purchase-orders/new' ||
-        RegExp(r'^/purchase-orders/[^/]+/edit$').hasMatch(path)) {
+    final parsed = Uri.tryParse(path)?.path ?? path;
+    final normalized =
+        parsed.length > 1 && parsed.endsWith('/')
+            ? parsed.substring(0, parsed.length - 1)
+            : parsed;
+
+    if (normalized == '/dashboard' || normalized == '/account') return true;
+    if (normalized.startsWith('/products')) {
+      return hasPermission('PRODUCT_READ');
+    }
+    if (normalized.startsWith('/suppliers')) {
+      return hasPermission('SUPPLIER_READ');
+    }
+    if (normalized == '/purchase-orders/new' ||
+        RegExp(r'^/purchase-orders/[^/]+/edit$').hasMatch(normalized)) {
       return hasPermission('PURCHASE_MANAGE');
     }
-    if (path.startsWith('/purchase-orders')) {
+    if (RegExp(r'^/purchase-orders/[^/]+/receive$').hasMatch(normalized)) {
+      return hasPermission('RECEIPT_POST');
+    }
+    if (normalized.startsWith('/purchase-orders')) {
       return hasPermission('PURCHASE_READ');
     }
-    if (path.startsWith('/warehouses')) return hasPermission('WAREHOUSE_READ');
-    if (path.startsWith('/inventory/movements')) {
+    if (normalized.startsWith('/warehouses')) {
+      return hasPermission('WAREHOUSE_READ');
+    }
+    if (normalized.startsWith('/inventory/movements')) {
       return hasPermission('MOVEMENT_READ');
     }
-    if (path.startsWith('/inventory')) return hasPermission('INVENTORY_READ');
-    if (path.startsWith('/customers')) return hasPermission('CUSTOMER_READ');
-    if (path.startsWith('/sales-orders')) return hasPermission('SALE_READ');
-    if (path.startsWith('/shipments')) return hasPermission('SHIPMENT_READ');
-    if (path.startsWith('/reports')) {
+    if (normalized.startsWith('/inventory')) {
+      return hasPermission('INVENTORY_READ');
+    }
+    if (normalized.startsWith('/customers')) {
+      return hasPermission('CUSTOMER_READ');
+    }
+    if (normalized == '/sales-orders/new') {
+      return hasPermission('SALE_MANAGE');
+    }
+    if (normalized.startsWith('/sales-orders')) {
+      return hasPermission('SALE_READ');
+    }
+    if (normalized.startsWith('/shipments')) {
+      return hasPermission('SHIPMENT_READ');
+    }
+    if (normalized.startsWith('/reports')) {
       return hasPermission('REPORT_INVENTORY') ||
           hasPermission('REPORT_PROCUREMENT') ||
           hasPermission('REPORT_SALES');
     }
-    if (path.startsWith('/employees')) return hasPermission('USER_MANAGE');
-    if (path.startsWith('/audit-log')) return hasPermission('AUDIT_READ');
+    if (normalized.startsWith('/employees')) {
+      return hasPermission('USER_MANAGE');
+    }
+    if (normalized.startsWith('/audit-log')) {
+      return hasPermission('AUDIT_READ');
+    }
     return false;
   }
 

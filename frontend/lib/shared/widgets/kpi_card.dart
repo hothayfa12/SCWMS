@@ -11,6 +11,8 @@ class KpiCard extends StatelessWidget {
     this.icon,
     this.iconColor,
     this.subtitleColor,
+    this.valueFontSize = 28,
+    this.valueMaxLines = 1,
   });
 
   final String title;
@@ -19,6 +21,8 @@ class KpiCard extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
   final Color? subtitleColor;
+  final double valueFontSize;
+  final int valueMaxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -62,13 +66,14 @@ class KpiCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             value,
-            maxLines: 1,
+            maxLines: valueMaxLines,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 28,
+              fontSize: valueFontSize,
               fontWeight: FontWeight.w700,
               color: ScwmsColors.textPrimaryOf(context),
               letterSpacing: -0.5,
+              height: valueMaxLines > 1 ? 1.25 : null,
             ),
           ),
           const SizedBox(height: 6),

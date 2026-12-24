@@ -123,7 +123,18 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      // S12 Receive Goods
+      // ADMIN cannot directly access WO-only S12 Receive Goods route
+      container.read(appRouterProvider).go('/purchase-orders/136/receive');
+      await tester.pumpAndSettle();
+      expect(find.text('Access Denied'), findsWidgets);
+
+      // Switch to WO to verify S12 Receive Goods, S13 Inventory, S14 Stock Movements
+      await container
+          .read(authControllerProvider.notifier)
+          .login(email: 'wo@scwms.dev', password: 'pw');
+      await tester.pumpAndSettle();
+
+      // S12 Receive Goods (WO-authorized)
       container.read(appRouterProvider).go('/purchase-orders/136/receive');
       await tester.pumpAndSettle();
       expect(find.text('Confirm Actual Receipt'), findsOneWidget);

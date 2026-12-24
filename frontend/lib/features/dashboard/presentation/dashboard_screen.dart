@@ -889,6 +889,49 @@ class _PoDashboardBody extends StatelessWidget {
 // S02-WO — WAREHOUSE OFFICER DASHBOARD
 // ---------------------------------------------------------------------------
 
+/// Pure formatter grouping backend `usablePhysicalStock:<unit>` metrics
+/// strictly by unit of measure without summing incompatible units.
+({String displayValue, String subtitle, bool hasMultipleUnits})
+formatWarehouseStockByUnit(
+  List<DashboardMetric> metrics, {
+  required int warehouseCount,
+}) {
+  final stockMetrics =
+      metrics.where((m) => m.key.startsWith('usablePhysicalStock')).toList();
+  final whLabel =
+      warehouseCount == 1
+          ? '1 assigned warehouse'
+          : '$warehouseCount assigned warehouses';
+  if (stockMetrics.isEmpty) {
+    return (
+      displayValue: '0',
+      subtitle: 'Across $whLabel',
+      hasMultipleUnits: false,
+    );
+  }
+  final parts = <String>[];
+  for (final m in stockMetrics) {
+    final qty = ScwmsFormatters.quantity(m.value);
+    var unit = (m.unit ?? '').trim();
+    if (unit.isEmpty && m.key.contains(':')) {
+      unit = m.key.substring(m.key.indexOf(':') + 1).trim();
+    }
+    parts.add(unit.isNotEmpty ? '$qty $unit' : qty);
+  }
+  if (parts.length == 1) {
+    return (
+      displayValue: parts.first,
+      subtitle: 'Across $whLabel',
+      hasMultipleUnits: false,
+    );
+  }
+  return (
+    displayValue: parts.join(' · '),
+    subtitle: 'Grouped by unit across $whLabel',
+    hasMultipleUnits: true,
+  );
+}
+
 class _WoDashboardBody extends StatelessWidget {
   const _WoDashboardBody({required this.data, required this.user});
 
@@ -897,14 +940,9 @@ class _WoDashboardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stockMetric = data.metrics.firstWhere(
-      (m) => m.key.startsWith('usablePhysicalStock'),
-      orElse:
-          () => const DashboardMetric(
-            key: 'usablePhysicalStock',
-            value: 0,
-            label: 'Usable Physical Stock',
-          ),
+    final stockSummary = formatWarehouseStockByUnit(
+      data.metrics,
+      warehouseCount: user.warehouses.length,
     );
     final incoming =
         data.metricByKey('incomingAwaitingReceipt')?.value ??
@@ -926,11 +964,13 @@ class _WoDashboardBody extends StatelessWidget {
         _ResponsiveKpiRow(
           cards: [
             KpiCard(
+              key: const Key('wo_usable_stock_kpi'),
               title: 'Usable Physical Stock',
-              value: ScwmsFormatters.quantity(stockMetric.value),
-              subtitle:
-                  'Units across ${user.warehouses.length} assigned warehouses',
+              value: stockSummary.displayValue,
+              subtitle: stockSummary.subtitle,
               icon: Icons.inventory_2_outlined,
+              valueFontSize: stockSummary.hasMultipleUnits ? 20 : 28,
+              valueMaxLines: stockSummary.hasMultipleUnits ? 2 : 1,
             ),
             KpiCard(
               title: 'Low-Stock SKUs',

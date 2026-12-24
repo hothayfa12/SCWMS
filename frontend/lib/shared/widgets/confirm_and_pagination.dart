@@ -142,14 +142,15 @@ class PaginationBar extends StatelessWidget {
               color: ScwmsColors.textSecondaryOf(context),
             ),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               OutlinedButton(
                 onPressed: page > 0 ? () => onPageChanged(page - 1) : null,
                 child: const Text('Previous'),
               ),
-              const SizedBox(width: 8),
               Text(
                 'Page ${page + 1} of $safeTotalPages',
                 style: TextStyle(
@@ -158,7 +159,6 @@ class PaginationBar extends StatelessWidget {
                   color: ScwmsColors.textPrimaryOf(context),
                 ),
               ),
-              const SizedBox(width: 8),
               OutlinedButton(
                 onPressed:
                     (page + 1) < safeTotalPages
