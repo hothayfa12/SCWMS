@@ -32,4 +32,22 @@ public class PurchaseOrder extends BaseEntity {
 
     @Column(name="subtotal", precision=19, scale=4) private BigDecimal subtotal=BigDecimal.ZERO;
     @Column(name="total_usd", precision=19, scale=4) private BigDecimal totalUsd=BigDecimal.ZERO;
+    @Column(name="submitted_at")
+    private Instant submittedAt;
+
+    @Column(name="approved_by")
+    private Long approvedBy;
+
+    @Column(name="approved_at")
+    private Instant approvedAt;
+
+    @Column(name="rejection_reason", length=500)
+    private String rejectionReason;
+
+    @Column(name="received_at")
+    private Instant receivedAt;
+
+    @Column(name="cancelled_at")
+    private Instant cancelledAt;
+
 }

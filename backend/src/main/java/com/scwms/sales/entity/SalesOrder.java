@@ -39,4 +39,10 @@ public class SalesOrder extends BaseEntity {
 
     @Column(name="subtotal", precision=19, scale=4) private BigDecimal subtotal=BigDecimal.ZERO;
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON) @Column(name="delivery_address_snapshot", columnDefinition="JSON") private java.util.Map<String,String> deliveryAddressSnapshot;
+    @Column(name="cancelled_by")
+    private Long cancelledBy;
+
+    @Column(name="cancelled_at")
+    private Instant cancelledAt;
+
 }

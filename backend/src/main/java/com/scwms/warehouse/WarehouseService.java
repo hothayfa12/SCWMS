@@ -38,7 +38,7 @@ public class WarehouseService {
     public Map<String,Object> save(Long id,Write r) {
         actor.require(Role.ADMIN);
         var w=id==null?new Warehouse():db.lock(Warehouse.class,id);
-        if(id!=null&&r.expectedVersion()!=null)version(w.version(),r.expectedVersion());
+        if(id!=null)version(w.version(),r.expectedVersion());
         if(id==null||r.name()!=null)w.name(text(r.name(),160));
         if(id==null||r.address()!=null)w.address(text(r.address(),500));
         if(id==null||r.status()!=null)w.status(en(RecordStatus.class,r.status()));

@@ -22,5 +22,6 @@ public class Employee extends BaseEntity {
     @Column(name="updated_at") private Instant updatedAt;
     @PrePersist void onCreate() { if (createdAt == null) createdAt=Instant.now(); updatedAt=createdAt; }
     @PreUpdate void onUpdate() { updatedAt=Instant.now(); }
-
+    @Column(name="last_login_at")
+    private Instant lastLoginAt;
 }

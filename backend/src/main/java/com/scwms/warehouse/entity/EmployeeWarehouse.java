@@ -12,4 +12,6 @@ import com.scwms.common.persistence.BaseEntity;
 public class EmployeeWarehouse extends BaseEntity {
     @Column(name="employee_id") private Long employeeId;
     @Column(name="warehouse_id") private Long warehouseId;
+    @Column(name="assigned_by")
+    private Long assignedBy;
 }

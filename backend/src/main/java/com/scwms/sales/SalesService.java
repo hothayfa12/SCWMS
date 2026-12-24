@@ -103,7 +103,11 @@ public class SalesService {
             version(o.version(),r.expectedVersion());state(held(o));var s=shipment(id);state(Set.of(ShipmentStatus.PENDING_PREPARATION,ShipmentStatus.PREPARING).contains(s.status()));inventory.lockWarehouse(o.warehouseId());for(var i:lines(id)) {
                 var reservation=reservation(i.id());state(reservation.status()==ReservationStatus.ACTIVE);var b=inventory.balance(o.warehouseId(),i.productId());inventory.change(b,InventoryService.ZERO,reservation.qty().negate(),InventoryService.ZERO,"RELEASE","SALES_ORDER",id,"release:"+i.id());reservation.status(ReservationStatus.RELEASED).closedAt(Instant.now());
             }
-            s.status(ShipmentStatus.CANCELLED);o.status(SalesStatus.CANCELLED).cancellationReason(text(r.reason(),500));db.flush();audit.record("CANCEL","SALES_ORDER",id,o.warehouseId(),o.orderNumber(),r.reason());return detail(o);
+            s.status(ShipmentStatus.CANCELLED);o.status(SalesStatus.CANCELLED)
+                            .cancellationReason(text(r.reason(), 500))
+                            .cancelledBy(actor.id())
+                            .cancelledAt(Instant.now());
+            db.flush();audit.record("CANCEL","SALES_ORDER",id,o.warehouseId(),o.orderNumber(),r.reason());return detail(o);
         }
         );
     }
