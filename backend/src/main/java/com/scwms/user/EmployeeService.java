@@ -70,7 +70,13 @@ public class EmployeeService {
         if(r.email()!=null)e.email(email(r.email()));
         if(r.role()!=null)e.role(en(Role.class,r.role()));
         if(r.status()!=null)e.status(en(RecordStatus.class,r.status()));
-        if(r.warehouseIds()!=null)replace(e,r.warehouseIds());
+        if (r.warehouseIds() != null) {
+            replace(e, r.warehouseIds());
+        } else {
+            validateWarehouseAssignment(
+                    e, actor.assignments(e.id())
+            );
+        }
         e.updatedAt(Instant.now());
         db.flush();
         audit.record("EMPLOYEE_UPDATE","EMPLOYEE",id,null,null,null);
@@ -87,14 +93,52 @@ public class EmployeeService {
         audit.record("WAREHOUSE_ASSIGN","EMPLOYEE",id,null,null,null);
         return profile(e);
     }
-    private void replace(Employee e,List<String> ids) {
-        var selected=ids==null?Set.<Long>of():new LinkedHashSet<>(ids.stream().map(Api::key).toList());
-        for(Long w:selected) {
-            if(db.get(Warehouse.class,w).status()!=RecordStatus.ACTIVE)throw ApiException.bad("Inactive warehouse");
+
+    private void validateWarehouseAssignment(
+            Employee e, Collection<Long> warehouseIds) {
+
+        if (e.role() == Role.WO
+                && e.status() == RecordStatus.ACTIVE
+                && warehouseIds.isEmpty()) {
+
+            throw ApiException.bad(
+                    "Active Warehouse Officer must have at least one warehouse"
+            );
         }
-        db.all(EmployeeWarehouse.class,"e.employeeId=:id",Map.of("id",e.id())).forEach(db::remove);
+    }
+
+    private void replace(Employee e, List<String> ids) {
+
+        var selected = ids == null
+                ? Set.<Long>of()
+                : new LinkedHashSet<>(
+                ids.stream().map(Api::key).toList()
+        );
+
+        validateWarehouseAssignment(e, selected);
+
+        for (Long w : selected) {
+            if (db.get(Warehouse.class, w).status()
+                    != RecordStatus.ACTIVE) {
+
+                throw ApiException.bad("Inactive warehouse");
+            }
+        }
+
+        db.all(
+                EmployeeWarehouse.class,
+                "e.employeeId=:id",
+                Map.of("id", e.id())
+        ).forEach(db::remove);
+
         db.flush();
-        for(Long w:selected)db.add(new EmployeeWarehouse().employeeId(e.id()).warehouseId(w));
+
+        for (Long w : selected) {
+            db.add(new EmployeeWarehouse()
+                    .employeeId(e.id())
+                    .warehouseId(w))
+                    .assignedBy(actor.id());
+        }
     }
     public Map<String,Object> disable(Long id,Disable r) {
         actor.require(Role.ADMIN);

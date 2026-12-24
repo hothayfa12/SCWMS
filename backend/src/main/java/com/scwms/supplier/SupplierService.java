@@ -41,7 +41,7 @@ public class SupplierService {
     public Map<String,Object> save(Long id,Write r) {
         actor.require(Role.PO);
         var s=id==null?new Supplier().code("SUP-"+java.util.UUID.randomUUID().toString().replace("-", "").substring(0,16)):db.lock(Supplier.class,id);
-        if(id!=null&&r.expectedVersion()!=null)version(s.version(),r.expectedVersion());
+        if(id!=null)version(s.version(),r.expectedVersion());
         if(id==null||r.name()!=null)s.name(text(r.name(),180));
         if(id==null||r.contactPerson()!=null)s.contactPerson(text(r.contactPerson(),160));
         if(id==null||r.email()!=null)s.email(email(r.email()));

@@ -44,7 +44,7 @@ public class CustomerService {
     public Map<String,Object> save(Long id,Write r) {
         actor.require(Role.SO);
         var c=id==null?new Customer().code("CUS-"+java.util.UUID.randomUUID().toString().replace("-", "").substring(0,16)):db.lock(Customer.class,id);
-        if(id!=null&&r.expectedVersion()!=null)version(c.version(),r.expectedVersion());
+        if(id!=null)version(c.version(),r.expectedVersion());
         if(id==null||r.name()!=null)c.name(text(r.name(),180));
         if(id==null||r.contactPerson()!=null)c.contactPerson(text(r.contactPerson(),160));
         if(id==null||r.email()!=null)c.email(email(r.email()));

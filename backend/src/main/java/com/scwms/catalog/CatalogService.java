@@ -46,7 +46,7 @@ public class CatalogService {
         actor.require(Role.PO);
         Product x=id==null?new Product():db.lock(Product.class,id);
         boolean create=id==null;
-        if(!create&&r.expectedVersion()!=null)version(x.version(),r.expectedVersion());
+        if(!create)version(x.version(),r.expectedVersion());
         if(create||r.sku()!=null)x.sku(text(r.sku(),64));
         if(create||r.name()!=null)x.name(text(r.name(),180));
         if(create||r.categoryId()!=null)x.categoryId(db.get(Category.class,key(r.categoryId())).id());

@@ -1,7 +1,8 @@
 target/
 .idea/
+.vscode/
+.git/
 .env
 .env.*
-.git/
-docs/
-README.md
+*.log
+*.iml
