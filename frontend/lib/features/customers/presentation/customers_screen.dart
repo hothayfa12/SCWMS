@@ -46,12 +46,14 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final res = await ref
           .read(customerRepositoryProvider)
           .listCustomers(
             page: _page,
-            size: 20,
+            size: pageSize,
             q: _searchCtrl.text,
             status: _status,
           );
@@ -157,9 +159,9 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,7 +241,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                       horizontalMargin: 12,
                       columnSpacing: 10,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: Text('Customer Name')),
@@ -255,19 +257,41 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                           DataRow(
                             cells: [
                               DataCell(
-                                Text(
-                                  c.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 165,
+                                  ),
+                                  child: Text(
+                                    c.name,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ),
-                              DataCell(Text(c.contactPerson)),
                               DataCell(
-                                Text(
-                                  c.email,
-                                  style: const TextStyle(
-                                    color: ScwmsColors.textSecondary,
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 130,
+                                  ),
+                                  child: Text(
+                                    c.contactPerson,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                              DataCell(
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 170,
+                                  ),
+                                  child: Text(
+                                    c.email,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: ScwmsColors.textSecondary,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -275,7 +299,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                               DataCell(
                                 ConstrainedBox(
                                   constraints: const BoxConstraints(
-                                    maxWidth: 200,
+                                    maxWidth: 160,
                                   ),
                                   child: Text(
                                     c.addresses.isEmpty

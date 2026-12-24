@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../config/app_config.dart';
 import '../errors/api_exception.dart';
 import '../network/dio_client.dart';
 import 'auth_repository.dart';
@@ -54,15 +53,16 @@ final apiClientProvider = Provider<ScwmsApiClient>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixtureAuthRepository();
-  }
   return RemoteAuthRepository(ref.watch(apiClientProvider));
 });
 
 final authControllerProvider = StateNotifierProvider<AuthController, AuthState>(
   (ref) {
-    return AuthController(ref.watch(authRepositoryProvider))..bootstrap();
+    final client = ref.watch(apiClientProvider);
+    final controller = AuthController(ref.watch(authRepositoryProvider));
+    client.onUnauthorized = controller.handleSessionExpired;
+    controller.bootstrap();
+    return controller;
   },
 );
 

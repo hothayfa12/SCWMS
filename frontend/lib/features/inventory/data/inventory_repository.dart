@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
 
@@ -104,6 +103,7 @@ abstract class InventoryRepository {
     String? q,
     String? warehouseId,
     String? stockStatus,
+    String? sort,
   });
 
   Future<PaginatedResult<StockMovementItem>> listMovements({
@@ -127,6 +127,7 @@ class RemoteInventoryRepository implements InventoryRepository {
     String? q,
     String? warehouseId,
     String? stockStatus,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/inventory',
@@ -138,6 +139,7 @@ class RemoteInventoryRepository implements InventoryRepository {
           'warehouseId': warehouseId,
         if (stockStatus != null && stockStatus.isNotEmpty)
           'stockStatus': stockStatus,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, InventoryListItem.fromJson);
@@ -285,6 +287,7 @@ class FixtureInventoryRepository implements InventoryRepository {
     String? q,
     String? warehouseId,
     String? stockStatus,
+    String? sort,
   }) async {
     var list = List<InventoryListItem>.from(_rows);
     if (q != null && q.trim().isNotEmpty) {
@@ -343,8 +346,5 @@ class FixtureInventoryRepository implements InventoryRepository {
 }
 
 final inventoryRepositoryProvider = Provider<InventoryRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixtureInventoryRepository();
-  }
   return RemoteInventoryRepository(ref.watch(apiClientProvider));
 });

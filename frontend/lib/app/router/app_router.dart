@@ -41,6 +41,7 @@ class _RouterRefreshNotifier extends ChangeNotifier {
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _RouterRefreshNotifier(ref);
   ref.onDispose(refresh.dispose);
+  String? pendingLocation;
 
   return GoRouter(
     initialLocation: '/dashboard',
@@ -50,6 +51,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
 
       if (auth.status == AuthStatus.initializing) {
+        if (loc != '/loading' &&
+            loc != '/login' &&
+            loc != '/force-password-change') {
+          pendingLocation = state.uri.toString();
+        }
         return loc == '/loading' ? null : '/loading';
       }
 
@@ -66,6 +72,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (loc == '/login' ||
           loc == '/loading' ||
           loc == '/force-password-change') {
+        final target = pendingLocation;
+        pendingLocation = null;
+        if (target != null &&
+            target.isNotEmpty &&
+            target != '/login' &&
+            target != '/loading' &&
+            auth.user!.canAccessRoute(target)) {
+          return target;
+        }
         return '/dashboard';
       }
 
@@ -145,6 +160,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/purchase-orders/:id',
             builder:
                 (_, state) => PurchaseOrderDetailsScreen(
+                  orderId: state.pathParameters['id'] ?? '',
+                ),
+          ),
+          GoRoute(
+            path: '/purchase-orders/:id/edit',
+            builder:
+                (_, state) => CreatePurchaseOrderScreen(
                   orderId: state.pathParameters['id'] ?? '',
                 ),
           ),

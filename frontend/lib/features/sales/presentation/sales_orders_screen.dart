@@ -25,6 +25,7 @@ class SalesOrdersScreen extends ConsumerStatefulWidget {
 class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
   final _searchCtrl = TextEditingController();
   String _status = '';
+  String _sort = '';
   int _page = 0;
   bool _loading = true;
   ApiFailure? _error;
@@ -47,14 +48,17 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final res = await ref
           .read(salesRepositoryProvider)
           .listOrders(
             page: _page,
-            size: 20,
+            size: pageSize,
             q: _searchCtrl.text,
             status: _status.isEmpty ? null : _status,
+            sort: _sort.isEmpty ? null : _sort,
           );
       if (!mounted) return;
       setState(() {
@@ -127,9 +131,9 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -198,6 +202,39 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 185,
+                        child: DropdownButtonFormField<String>(
+                          value: _sort,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Sort'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text('Newest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'createdAt,asc',
+                              child: Text('Oldest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'total,desc',
+                              child: Text('Total (High-Low)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'total,asc',
+                              child: Text('Total (Low-High)'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _sort = v ?? '';
+                              _page = 0;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
                       OutlinedButton.icon(
                         onPressed: () {
                           _page = 0;
@@ -227,7 +264,7 @@ class _SalesOrdersScreenState extends ConsumerState<SalesOrdersScreen> {
                       horizontalMargin: 12,
                       columnSpacing: 12,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: [
                         const DataColumn(label: Text('SO NUMBER')),

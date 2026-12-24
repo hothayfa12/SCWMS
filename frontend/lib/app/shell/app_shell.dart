@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/auth/auth_controller.dart';
 import '../../core/auth/user_profile.dart';
-import '../../core/config/app_config.dart';
 import '../../core/formatters/scwms_formatters.dart';
 import '../theme/scwms_theme.dart';
 
@@ -139,7 +138,9 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
     final user = auth.user;
-    if (user == null) return child;
+    if (user == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     final width = MediaQuery.sizeOf(context).width;
     final isDrawerMode = width < 768;
@@ -162,7 +163,7 @@ class AppShell extends ConsumerWidget {
     );
 
     return Scaffold(
-      backgroundColor: ScwmsColors.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: isDrawerMode ? Drawer(width: 248, child: sidebar) : null,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -181,34 +182,6 @@ class AppShell extends ConsumerWidget {
                   onLogout:
                       () => ref.read(authControllerProvider.notifier).logout(),
                 ),
-                if (AppConfig.useFixtures)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 6,
-                    ),
-                    color: ScwmsColors.warningBg,
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.science_outlined,
-                          size: 16,
-                          color: ScwmsColors.warningFg,
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Isolated Development Fixture Mode — Not connected to live Spring Boot API.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: ScwmsColors.warningFg,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 Expanded(child: child),
               ],
             ),
@@ -525,12 +498,15 @@ class _TopHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compactHeader = MediaQuery.sizeOf(context).width < 640;
     return Container(
       height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: const BoxDecoration(
-        color: ScwmsColors.surface,
-        border: Border(bottom: BorderSide(color: ScwmsColors.border)),
+      padding: EdgeInsets.symmetric(horizontal: compactHeader ? 12 : 24),
+      decoration: BoxDecoration(
+        color: ScwmsColors.surfaceOf(context),
+        border: Border(
+          bottom: BorderSide(color: ScwmsColors.borderOf(context)),
+        ),
       ),
       child: Row(
         children: [
@@ -543,37 +519,39 @@ class _TopHeader extends StatelessWidget {
                     tooltip: 'Open navigation',
                   ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 4),
           ],
           Expanded(
             child: Row(
               children: [
-                Text(
-                  breadcrumbSection,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    color: ScwmsColors.textSecondary,
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    '/',
+                if (!compactHeader) ...[
+                  Text(
+                    breadcrumbSection,
                     style: TextStyle(
                       fontSize: 13.5,
-                      color: ScwmsColors.textSecondary,
+                      color: ScwmsColors.textSecondaryOf(context),
                     ),
                   ),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      '/',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        color: ScwmsColors.textSecondaryOf(context),
+                      ),
+                    ),
+                  ),
+                ],
                 Flexible(
                   child: Text(
                     breadcrumbPage,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13.5,
+                    style: TextStyle(
+                      fontSize: compactHeader ? 15 : 13.5,
                       fontWeight: FontWeight.w600,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                     ),
                   ),
                 ),
@@ -593,50 +571,55 @@ class _TopHeader extends StatelessWidget {
                   PopupMenuDivider(),
                   PopupMenuItem(value: 'logout', child: Text('Sign Out')),
                 ],
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 17,
-                  backgroundColor: ScwmsColors.primaryTint,
-                  child: Text(
-                    ScwmsFormatters.initials(user.fullName),
-                    style: const TextStyle(
-                      color: ScwmsColors.primaryDark,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 17,
+                    backgroundColor: ScwmsColors.primaryTint,
+                    child: Text(
+                      ScwmsFormatters.initials(user.fullName),
+                      style: const TextStyle(
+                        color: ScwmsColors.primaryDark,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      user.fullName,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: ScwmsColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      user.role.displayLabel,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: ScwmsColors.textSecondary,
-                      ),
+                  if (!compactHeader) ...[
+                    const SizedBox(width: 10),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.fullName,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: ScwmsColors.textPrimaryOf(context),
+                          ),
+                        ),
+                        Text(
+                          user.role.displayLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: ScwmsColors.textSecondaryOf(context),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
-                const SizedBox(width: 6),
-                const Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 18,
-                  color: ScwmsColors.textSecondary,
-                ),
-              ],
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.keyboard_arrow_down,
+                    size: 18,
+                    color: ScwmsColors.textSecondaryOf(context),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

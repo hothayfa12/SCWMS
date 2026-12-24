@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
@@ -14,11 +13,22 @@ abstract class PurchaseRepository {
     String? q,
     String? warehouseId,
     String? status,
+    String? sort,
   });
 
   Future<PurchaseOrderDetail> getOrder(String id);
 
   Future<PurchaseOrderDetail> createOrder({
+    required String supplierId,
+    required String warehouseId,
+    required String orderDate,
+    required List<CreatePurchaseLineInput> items,
+    String? notes,
+  });
+
+  Future<PurchaseOrderDetail> updateOrder({
+    required String id,
+    required int expectedVersion,
     required String supplierId,
     required String warehouseId,
     required String orderDate,
@@ -54,6 +64,7 @@ abstract class PurchaseRepository {
     String? notes,
   });
   Future<List<PurchaseReceiptSummary>> listReceipts(String orderId);
+  Future<List<PurchaseCorrespondenceItem>> listCorrespondence(String orderId);
   Future<PurchaseOrderDetail> receiveGoods({
     required String orderId,
     required int expectedVersion,
@@ -74,6 +85,7 @@ class RemotePurchaseRepository implements PurchaseRepository {
     String? q,
     String? warehouseId,
     String? status,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/purchase-orders',
@@ -84,6 +96,7 @@ class RemotePurchaseRepository implements PurchaseRepository {
         if (warehouseId != null && warehouseId.isNotEmpty)
           'warehouseId': warehouseId,
         if (status != null && status.isNotEmpty) 'status': status,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, PurchaseOrderDetail.fromJson);
@@ -111,6 +124,31 @@ class RemotePurchaseRepository implements PurchaseRepository {
         'orderDate': orderDate,
         'currency': 'USD',
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'items': items.map((e) => e.toJson()).toList(),
+      },
+    );
+    return PurchaseOrderDetail.fromJson(data);
+  }
+
+  @override
+  Future<PurchaseOrderDetail> updateOrder({
+    required String id,
+    required int expectedVersion,
+    required String supplierId,
+    required String warehouseId,
+    required String orderDate,
+    required List<CreatePurchaseLineInput> items,
+    String? notes,
+  }) async {
+    final data = await _client.patch(
+      '/api/v1/purchase-orders/$id',
+      data: {
+        'expectedVersion': expectedVersion,
+        'supplierId': supplierId,
+        'warehouseId': warehouseId,
+        'orderDate': orderDate,
+        'currency': 'USD',
+        'notes': (notes ?? '').trim(),
         'items': items.map((e) => e.toJson()).toList(),
       },
     );
@@ -251,6 +289,20 @@ class RemotePurchaseRepository implements PurchaseRepository {
   }
 
   @override
+  Future<List<PurchaseCorrespondenceItem>> listCorrespondence(
+    String orderId,
+  ) async {
+    final data = await _client.get(
+      '/api/v1/purchase-orders/$orderId/correspondence',
+      queryParameters: {'size': 50},
+    );
+    return PaginatedResult.fromJson(
+      data,
+      PurchaseCorrespondenceItem.fromJson,
+    ).items;
+  }
+
+  @override
   Future<PurchaseOrderDetail> receiveGoods({
     required String orderId,
     required int expectedVersion,
@@ -349,7 +401,7 @@ class FixturePurchaseRepository implements PurchaseRepository {
           remainingQty: '100',
         ),
       ],
-      allowedActions: ['CONFIRM_SUPPLIER', 'UPDATE_PAYMENT', 'CANCEL'],
+      allowedActions: ['CONFIRM_SUPPLIER', 'EDIT', 'UPDATE_PAYMENT', 'CANCEL'],
     ),
     const PurchaseOrderDetail(
       id: '136',
@@ -445,6 +497,7 @@ class FixturePurchaseRepository implements PurchaseRepository {
     String? q,
     String? warehouseId,
     String? status,
+    String? sort,
   }) async {
     var list = List<PurchaseOrderDetail>.from(_orders);
     if (q != null && q.trim().isNotEmpty) {
@@ -530,6 +583,96 @@ class FixturePurchaseRepository implements PurchaseRepository {
     return created;
   }
 
+  @override
+  Future<PurchaseOrderDetail> updateOrder({
+    required String id,
+    required int expectedVersion,
+    required String supplierId,
+    required String warehouseId,
+    required String orderDate,
+    required List<CreatePurchaseLineInput> items,
+    String? notes,
+  }) async {
+    final idx = _orders.indexWhere((o) => o.id == id);
+    if (idx < 0) {
+      throw const ApiFailure(
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        message: 'Purchase order not found',
+      );
+    }
+    final old = _orders[idx];
+    if (old.version != expectedVersion) {
+      throw const ApiFailure(
+        statusCode: 409,
+        code: 'VERSION_CONFLICT',
+        message: 'Reload the resource and retry',
+      );
+    }
+    if (!const {'DRAFT', 'AWAITING_CONFIRMATION', 'CONFIRMED'}
+        .contains(old.status)) {
+      throw const ApiFailure(
+        statusCode: 409,
+        code: 'INVALID_STATE',
+        message: 'Purchase order cannot be edited in its current status',
+      );
+    }
+    double total = 0;
+    final lines = <PurchaseOrderLine>[];
+    for (int i = 0; i < items.length; i++) {
+      final qty = double.tryParse(items[i].quantity) ?? 0;
+      final price = double.tryParse(items[i].unitPrice) ?? 0;
+      final lt = qty * price;
+      total += lt;
+      lines.add(
+        PurchaseOrderLine(
+          id: '${3000 + i}',
+          productId: items[i].productId,
+          productSku: 'SKU-${items[i].productId}',
+          productName: 'Product #${items[i].productId}',
+          orderedQty: items[i].quantity,
+          unitPrice: items[i].unitPrice,
+          lineTotal: lt.toStringAsFixed(2),
+          acceptedQty: '0',
+          damagedQty: '0',
+          remainingQty: items[i].quantity,
+        ),
+      );
+    }
+    final trimmedNotes = (notes ?? '').trim();
+    final updated = PurchaseOrderDetail(
+      id: old.id,
+      orderNumber: old.orderNumber,
+      supplierId: supplierId,
+      supplierName:
+          supplierId == old.supplierId
+              ? old.supplierName
+              : 'Supplier #$supplierId',
+      warehouseId: warehouseId,
+      warehouseName:
+          warehouseId == old.warehouseId
+              ? old.warehouseName
+              : 'Warehouse #$warehouseId',
+      createdByName: old.createdByName,
+      orderDate: orderDate,
+      expectedArrival: null,
+      status: 'DRAFT',
+      currency: 'USD',
+      total: total.toStringAsFixed(2),
+      version: old.version + 1,
+      notes: trimmedNotes.isEmpty ? null : trimmedNotes,
+      supplierConfirmedAt: null,
+      supplierReference: null,
+      paymentStatus: old.paymentStatus,
+      emailSendStatus: 'NOT_SENT',
+      items: lines,
+      timeline: old.timeline,
+      allowedActions: const ['EDIT', 'SUBMIT', 'CANCEL'],
+    );
+    _orders[idx] = updated;
+    return updated;
+  }
+
   PurchaseOrderDetail _replace(
     String id,
     int expectedVersion, {
@@ -593,7 +736,12 @@ class FixturePurchaseRepository implements PurchaseRepository {
     id,
     expectedVersion,
     status: 'AWAITING_CONFIRMATION',
-    allowedActions: const ['CONFIRM_SUPPLIER', 'UPDATE_PAYMENT', 'CANCEL'],
+    allowedActions: const [
+      'CONFIRM_SUPPLIER',
+      'EDIT',
+      'UPDATE_PAYMENT',
+      'CANCEL',
+    ],
   );
 
   @override
@@ -632,7 +780,13 @@ class FixturePurchaseRepository implements PurchaseRepository {
     status: 'CONFIRMED',
     expectedArrival: expectedArrival,
     supplierReference: supplierReference,
-    allowedActions: const ['MARK_IN_TRANSIT', 'RECEIVE', 'UPDATE_PAYMENT'],
+    allowedActions: const [
+      'MARK_IN_TRANSIT',
+      'EDIT',
+      'RECEIVE',
+      'UPDATE_PAYMENT',
+      'CANCEL',
+    ],
   );
 
   @override
@@ -679,6 +833,11 @@ class FixturePurchaseRepository implements PurchaseRepository {
       const [];
 
   @override
+  Future<List<PurchaseCorrespondenceItem>> listCorrespondence(
+    String orderId,
+  ) async => const [];
+
+  @override
   Future<PurchaseOrderDetail> receiveGoods({
     required String orderId,
     required int expectedVersion,
@@ -700,8 +859,5 @@ class FixturePurchaseRepository implements PurchaseRepository {
 }
 
 final purchaseRepositoryProvider = Provider<PurchaseRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixturePurchaseRepository();
-  }
   return RemotePurchaseRepository(ref.watch(apiClientProvider));
 });

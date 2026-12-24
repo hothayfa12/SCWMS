@@ -126,8 +126,8 @@ class _CreateSalesOrderScreenState
       setState(() {
         _inventoryByProduct = {for (final r in inv.items) r.productId: r};
       });
-    } on ApiFailure {
-      // Advisory only; backend remains source of truth.
+    } on ApiFailure catch (e) {
+      if (mounted) setState(() => _error = e);
     }
   }
 

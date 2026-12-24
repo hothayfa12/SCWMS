@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/scwms_theme.dart';
+import '../../core/config/ui_preferences.dart';
 
 class SectionCard extends StatelessWidget {
   const SectionCard({
@@ -26,9 +28,9 @@ class SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -45,10 +47,10 @@ class SectionCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: ScwmsColors.textPrimary,
+                          color: ScwmsColors.textPrimaryOf(context),
                         ),
                       ),
                       if (badge != null) badge!,
@@ -88,9 +90,9 @@ class SectionCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               child: Text(
                 footerNote!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: ScwmsColors.textSecondary,
+                  color: ScwmsColors.textSecondaryOf(context),
                 ),
               ),
             ),
@@ -103,7 +105,8 @@ class SectionCard extends StatelessWidget {
 
 /// Horizontally scrollable enterprise table wrapper that prevents viewport blowout
 /// on 1280px, 1024px, and narrower screens while keeping full width on 1440px+.
-class EnterpriseTableContainer extends StatelessWidget {
+/// Also applies the live [tableDensityProvider] row spacing across all tables.
+class EnterpriseTableContainer extends ConsumerWidget {
   const EnterpriseTableContainer({
     super.key,
     required this.minWidth,
@@ -114,7 +117,10 @@ class EnterpriseTableContainer extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final density = ref.watch(tableDensityProvider);
+    final isCompact = density == TableDensity.compact;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final targetMin =
@@ -123,7 +129,26 @@ class EnterpriseTableContainer extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: targetMin),
-            child: child,
+            child: DataTableTheme(
+              data: DataTableThemeData(
+                headingRowHeight: isCompact ? 38 : 46,
+                dataRowMinHeight: isCompact ? 38 : 50,
+                dataRowMaxHeight: isCompact ? 44 : 58,
+                headingRowColor: WidgetStatePropertyAll(
+                  ScwmsColors.tableHeaderOf(context),
+                ),
+                headingTextStyle: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: ScwmsColors.textSecondaryOf(context),
+                ),
+                dataTextStyle: TextStyle(
+                  fontSize: 13.5,
+                  color: ScwmsColors.textPrimaryOf(context),
+                ),
+              ),
+              child: child,
+            ),
           ),
         );
       },

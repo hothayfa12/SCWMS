@@ -311,7 +311,7 @@ class DashboardPayload {
         DashboardSalesRow.fromJson,
       ),
       completedSalesOrders: parseList(
-        tables['completedSalesOrders'],
+        tables['recentCompletedOrders'] ?? tables['completedSalesOrders'],
         DashboardSalesRow.fromJson,
       ),
       activeShipments: parseList(
@@ -319,7 +319,7 @@ class DashboardPayload {
         DashboardShipmentRow.fromJson,
       ),
       lowStockAlerts: parseList(
-        tables['lowStockAlerts'] ?? rawAlerts,
+        tables['lowStock'] ?? tables['lowStockAlerts'] ?? rawAlerts,
         DashboardLowStockRow.fromJson,
       ),
       recentActivity: parseList(

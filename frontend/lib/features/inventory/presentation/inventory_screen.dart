@@ -26,6 +26,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   final _searchCtrl = TextEditingController();
   String _warehouseId = '';
   String _stockStatus = '';
+  String _sort = 'sku,asc';
   int _page = 0;
   bool _loading = true;
   ApiFailure? _error;
@@ -50,16 +51,19 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final results = await Future.wait([
         ref
             .read(inventoryRepositoryProvider)
             .listInventory(
               page: _page,
-              size: 20,
+              size: pageSize,
               q: _searchCtrl.text,
               warehouseId: _warehouseId,
               stockStatus: _stockStatus,
+              sort: _sort,
             ),
         ref.read(warehouseRepositoryProvider).listWarehouses(size: 100),
       ]);
@@ -99,21 +103,21 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Inventory',
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                       letterSpacing: -0.4,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Scope: ${user?.assignedWarehousesLabel ?? 'All'} · Read-only stock balances (changes require documented movements)',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: ScwmsColors.textSecondary,
+                      color: ScwmsColors.textSecondaryOf(context),
                     ),
                   ),
                 ],
@@ -129,22 +133,29 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: ScwmsColors.infoBg.withValues(alpha: 0.6),
+              color:
+                  ScwmsColors.isDark(context)
+                      ? ScwmsColors.primary.withValues(alpha: 0.14)
+                      : ScwmsColors.infoBg.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: ScwmsColors.primary.withValues(alpha: 0.25),
+                color: ScwmsColors.primary.withValues(alpha: 0.3),
               ),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.info_outline, size: 18, color: ScwmsColors.primary),
-                SizedBox(width: 10),
+                const Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: ScwmsColors.primary,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Available to Sell = Usable Physical − Reserved. Damaged/blocked units are excluded; incoming purchase order stock cannot be sold before accepted receipt.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                     ),
                   ),
                 ),
@@ -162,9 +173,9 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -184,9 +195,17 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                             _page = 0;
                             _load();
                           },
-                          decoration: const InputDecoration(
-                            prefixIcon: Icon(Icons.search, size: 18),
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.search, size: 18),
                             hintText: 'Search SKU or product...',
+                            suffixIcon: IconButton(
+                              tooltip: 'Search inventory',
+                              icon: const Icon(Icons.arrow_forward, size: 18),
+                              onPressed: () {
+                                _page = 0;
+                                _load();
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -246,11 +265,41 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 175,
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          value: _sort,
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'sku,asc',
+                              child: Text('Sort: SKU (A–Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'available,asc',
+                              child: Text('Available (Low–High)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'available,desc',
+                              child: Text('Available (High–Low)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'usablePhysical,desc',
+                              child: Text('Usable (High–Low)'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            _sort = v ?? 'sku,asc';
+                            _page = 0;
+                            _load();
+                          },
+                        ),
+                      ),
                       Text(
                         '${_data?.totalElements ?? items.length} inventory records',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: ScwmsColors.textSecondary,
+                          color: ScwmsColors.textSecondaryOf(context),
                         ),
                       ),
                     ],
@@ -274,7 +323,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       horizontalMargin: 16,
                       columnSpacing: 14,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: Text('SKU')),

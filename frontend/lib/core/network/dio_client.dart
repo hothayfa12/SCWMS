@@ -51,11 +51,21 @@ class ScwmsApiClient {
   final Dio _dio;
   final Uuid _uuid = const Uuid();
   CsrfTokenData? _csrf;
+  void Function()? onUnauthorized;
 
   CsrfTokenData? get cachedCsrf => _csrf;
 
   void clearCsrf() {
     _csrf = null;
+  }
+
+  ApiFailure _mapAndNotify(DioException e, {bool notifyUnauthorized = true}) {
+    final failure = ApiFailure.fromDioException(e);
+    if (notifyUnauthorized && failure.isUnauthorized) {
+      clearCsrf();
+      onUnauthorized?.call();
+    }
+    return failure;
   }
 
   String newIdempotencyKey() => _uuid.v4();
@@ -89,7 +99,7 @@ class ScwmsApiClient {
       );
       return _asMap(response.data);
     } on DioException catch (e) {
-      throw ApiFailure.fromDioException(e);
+      throw _mapAndNotify(e, notifyUnauthorized: path != '/api/v1/me');
     }
   }
 
@@ -112,7 +122,7 @@ class ScwmsApiClient {
       );
       return _asMap(response.data);
     } on DioException catch (e) {
-      throw ApiFailure.fromDioException(e);
+      throw _mapAndNotify(e, notifyUnauthorized: path != '/api/v1/auth/login');
     }
   }
 
@@ -134,7 +144,7 @@ class ScwmsApiClient {
         ),
       );
     } on DioException catch (e) {
-      throw ApiFailure.fromDioException(e);
+      throw _mapAndNotify(e, notifyUnauthorized: path != '/api/v1/auth/logout');
     }
   }
 
@@ -157,7 +167,7 @@ class ScwmsApiClient {
       );
       return _asMap(response.data);
     } on DioException catch (e) {
-      throw ApiFailure.fromDioException(e);
+      throw _mapAndNotify(e);
     }
   }
 
@@ -180,7 +190,7 @@ class ScwmsApiClient {
       );
       return _asMap(response.data);
     } on DioException catch (e) {
-      throw ApiFailure.fromDioException(e);
+      throw _mapAndNotify(e);
     }
   }
 
@@ -200,7 +210,7 @@ class ScwmsApiClient {
       );
       return response.data ?? '';
     } on DioException catch (e) {
-      throw ApiFailure.fromDioException(e);
+      throw _mapAndNotify(e);
     }
   }
 
@@ -212,7 +222,7 @@ class ScwmsApiClient {
         options: Options(headers: {csrf.headerName: csrf.token}),
       );
     } on DioException catch (e) {
-      throw ApiFailure.fromDioException(e);
+      throw _mapAndNotify(e);
     }
   }
 

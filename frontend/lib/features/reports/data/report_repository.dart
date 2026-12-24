@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 
 class ReportResponse {
@@ -253,6 +252,5 @@ class FixtureReportRepository implements ReportRepository {
 }
 
 final reportRepositoryProvider = Provider<ReportRepository>((ref) {
-  if (AppConfig.useFixtures) return FixtureReportRepository();
   return RemoteReportRepository(ref.watch(apiClientProvider));
 });

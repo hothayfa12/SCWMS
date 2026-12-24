@@ -239,7 +239,7 @@ class _EmployeeFormDialogState extends ConsumerState<EmployeeFormDialog> {
                   Container(
                     constraints: const BoxConstraints(maxHeight: 160),
                     decoration: BoxDecoration(
-                      border: Border.all(color: ScwmsColors.border),
+                      border: Border.all(color: ScwmsColors.borderOf(context)),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: ListView(

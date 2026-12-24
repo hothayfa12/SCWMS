@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/scwms_theme.dart';
+import '../../../core/auth/auth_controller.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/formatters/scwms_formatters.dart';
 import '../../../core/network/paginated_result.dart';
@@ -24,6 +25,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
   final _fromCtrl = TextEditingController();
   final _toCtrl = TextEditingController();
   String _entityType = '';
+  String _sort = '';
   int _page = 0;
 
   bool _loading = true;
@@ -49,16 +51,19 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final res = await ref
           .read(auditRepositoryProvider)
           .listAuditLogs(
             page: _page,
-            size: 20,
+            size: pageSize,
             entityType: _entityType.isEmpty ? null : _entityType,
             reference: _refCtrl.text,
             from: _fromCtrl.text,
             to: _toCtrl.text,
+            sort: _sort.isEmpty ? null : _sort,
           );
       if (!mounted) return;
       setState(() {
@@ -112,9 +117,9 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -203,6 +208,35 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                           ),
                         ),
                       ),
+                      SizedBox(
+                        width: 155,
+                        child: DropdownButtonFormField<String>(
+                          value: _sort,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Sort'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text('Newest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'at,asc',
+                              child: Text('Oldest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'action,asc',
+                              child: Text('Action (A-Z)'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _sort = v ?? '';
+                              _page = 0;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
                       OutlinedButton.icon(
                         onPressed: () {
                           _page = 0;
@@ -239,7 +273,7 @@ class _AuditLogScreenState extends ConsumerState<AuditLogScreen> {
                       horizontalMargin: 12,
                       columnSpacing: 12,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: Text('TIMESTAMP')),

@@ -28,6 +28,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   final _searchCtrl = TextEditingController();
   String _selectedCategoryId = '';
   String _selectedStatus = '';
+  String _sort = '';
   int _page = 0;
   bool _loading = true;
   ApiFailure? _error;
@@ -53,15 +54,18 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final repo = ref.read(catalogRepositoryProvider);
       final results = await Future.wait([
         repo.listProducts(
           page: _page,
-          size: 20,
+          size: pageSize,
           q: _searchCtrl.text,
           categoryId: _selectedCategoryId,
           status: _selectedStatus,
+          sort: _sort.isEmpty ? null : _sort,
         ),
         repo.listCategories(),
         repo.listUnits(),
@@ -174,8 +178,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           ),
           const SizedBox(height: 20),
           Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: ScwmsColors.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: ScwmsColors.borderOf(context)),
+              ),
             ),
             child: Row(
               children: [
@@ -222,9 +228,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -277,6 +283,40 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   ),
                 ),
                 SizedBox(
+                  width: 185,
+                  child: DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    value: _sort,
+                    decoration: const InputDecoration(labelText: 'Sort'),
+                    items: const [
+                      DropdownMenuItem(value: '', child: Text('Newest First')),
+                      DropdownMenuItem(
+                        value: 'name,asc',
+                        child: Text('Name (A-Z)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'name,desc',
+                        child: Text('Name (Z-A)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'salePrice,asc',
+                        child: Text('Price (Low-High)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'salePrice,desc',
+                        child: Text('Price (High-Low)'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      setState(() {
+                        _sort = v ?? '';
+                        _page = 0;
+                      });
+                      _loadAll();
+                    },
+                  ),
+                ),
+                SizedBox(
                   width: 170,
                   child: DropdownButtonFormField<String>(
                     isExpanded: true,
@@ -321,7 +361,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 horizontalMargin: 20,
                 columnSpacing: 18,
                 headingRowColor: WidgetStateProperty.all(
-                  ScwmsColors.tableHeader,
+                  ScwmsColors.tableHeaderOf(context),
                 ),
                 columns: const [
                   DataColumn(label: _Th('SKU')),
@@ -434,7 +474,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   dataRowMaxHeight: 56,
                   horizontalMargin: 20,
                   headingRowColor: WidgetStateProperty.all(
-                    ScwmsColors.tableHeader,
+                    ScwmsColors.tableHeaderOf(context),
                   ),
                   columns: [
                     const DataColumn(label: _Th('Category Name')),
@@ -526,7 +566,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   dataRowMaxHeight: 56,
                   horizontalMargin: 20,
                   headingRowColor: WidgetStateProperty.all(
-                    ScwmsColors.tableHeader,
+                    ScwmsColors.tableHeaderOf(context),
                   ),
                   columns: [
                     const DataColumn(label: _Th('Unit Name')),

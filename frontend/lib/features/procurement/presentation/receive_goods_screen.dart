@@ -278,7 +278,7 @@ class _ReceiveGoodsScreenState extends ConsumerState<ReceiveGoodsScreen> {
                 horizontalMargin: 20,
                 columnSpacing: 16,
                 headingRowColor: WidgetStateProperty.all(
-                  ScwmsColors.tableHeader,
+                  ScwmsColors.tableHeaderOf(context),
                 ),
                 columns: const [
                   DataColumn(label: Text('SKU')),
@@ -352,9 +352,9 @@ class _ReceiveGoodsScreenState extends ConsumerState<ReceiveGoodsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Wrap(
               alignment: WrapAlignment.spaceBetween,

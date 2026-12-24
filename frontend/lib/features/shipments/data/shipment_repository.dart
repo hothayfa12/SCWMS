@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
@@ -437,6 +436,5 @@ class FixtureShipmentRepository implements ShipmentRepository {
 }
 
 final shipmentRepositoryProvider = Provider<ShipmentRepository>((ref) {
-  if (AppConfig.useFixtures) return FixtureShipmentRepository();
   return RemoteShipmentRepository(ref.watch(apiClientProvider));
 });

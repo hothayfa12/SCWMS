@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/auth/user_profile.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
 import '../../dashboard/data/dashboard_models.dart';
@@ -459,8 +458,5 @@ class FixtureWarehouseRepository implements WarehouseRepository {
 }
 
 final warehouseRepositoryProvider = Provider<WarehouseRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixtureWarehouseRepository();
-  }
   return RemoteWarehouseRepository(ref.watch(apiClientProvider));
 });

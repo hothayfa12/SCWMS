@@ -152,9 +152,9 @@ class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,7 +192,9 @@ class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
                         decoration: BoxDecoration(
                           color: ScwmsColors.background,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: ScwmsColors.border),
+                          border: Border.all(
+                            color: ScwmsColors.borderOf(context),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,7 +236,7 @@ class _CustomerDetailsScreenState extends ConsumerState<CustomerDetailsScreen> {
                         dataRowMaxHeight: 56,
                         horizontalMargin: 20,
                         headingRowColor: WidgetStateProperty.all(
-                          ScwmsColors.tableHeader,
+                          ScwmsColors.tableHeaderOf(context),
                         ),
                         columns: const [
                           DataColumn(label: Text('Order #')),

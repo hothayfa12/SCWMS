@@ -25,9 +25,9 @@ class KpiCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,10 +41,10 @@ class KpiCard extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: ScwmsColors.textSecondary,
+                    color: ScwmsColors.textSecondaryOf(context),
                     height: 1.3,
                   ),
                 ),
@@ -54,7 +54,7 @@ class KpiCard extends StatelessWidget {
                 Icon(
                   icon,
                   size: 18,
-                  color: iconColor ?? ScwmsColors.textSecondary,
+                  color: iconColor ?? ScwmsColors.textSecondaryOf(context),
                 ),
               ],
             ],
@@ -64,10 +64,10 @@ class KpiCard extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w700,
-              color: ScwmsColors.textPrimary,
+              color: ScwmsColors.textPrimaryOf(context),
               letterSpacing: -0.5,
             ),
           ),
@@ -79,7 +79,7 @@ class KpiCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: subtitleColor ?? ScwmsColors.textSecondary,
+              color: subtitleColor ?? ScwmsColors.textSecondaryOf(context),
             ),
           ),
         ],

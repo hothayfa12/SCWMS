@@ -107,12 +107,12 @@ class _DashboardHeader extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Dashboard',
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
-                color: ScwmsColors.textPrimary,
+                color: ScwmsColors.textPrimaryOf(context),
                 letterSpacing: -0.4,
               ),
             ),
@@ -353,7 +353,7 @@ class _AdminDashboardBody extends StatelessWidget {
                         horizontalMargin: 16,
                         columnSpacing: 12,
                         headingRowColor: WidgetStateProperty.all(
-                          ScwmsColors.tableHeader,
+                          ScwmsColors.tableHeaderOf(context),
                         ),
                         columns: const [
                           DataColumn(label: _Th('PO NUMBER')),
@@ -479,7 +479,7 @@ class _AdminDashboardBody extends StatelessWidget {
                       horizontalMargin: 20,
                       columnSpacing: 20,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: _Th('TIMESTAMP')),
@@ -607,6 +607,38 @@ class _PoDashboardBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
+        AnalyticsBarChartCard(
+          title: 'Procurement Pipeline Overview (Live)',
+          subtitle:
+              'Real-time counts from active purchase orders & stock alerts',
+          points: [
+            AnalyticsBarPoint(
+              label: 'Open Purchase Orders',
+              value: double.tryParse('$openPos') ?? 0,
+              formattedValue: '$openPos',
+              color: ScwmsColors.primary,
+            ),
+            AnalyticsBarPoint(
+              label: 'Pending Approvals',
+              value: double.tryParse('$pending') ?? 0,
+              formattedValue: '$pending',
+              color: ScwmsColors.warning,
+            ),
+            AnalyticsBarPoint(
+              label: 'Overdue Deliveries',
+              value: double.tryParse('$overdue') ?? 0,
+              formattedValue: '$overdue',
+              color: ScwmsColors.error,
+            ),
+            AnalyticsBarPoint(
+              label: 'Low-Stock SKUs',
+              value: data.lowStockAlerts.length.toDouble(),
+              formattedValue: '${data.lowStockAlerts.length}',
+              color: ScwmsColors.info,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
         _SplitTwoColumn(
           left: SectionCard(
             title: 'Open Purchase Orders',
@@ -624,7 +656,7 @@ class _PoDashboardBody extends StatelessWidget {
                         horizontalMargin: 16,
                         columnSpacing: 12,
                         headingRowColor: WidgetStateProperty.all(
-                          ScwmsColors.tableHeader,
+                          ScwmsColors.tableHeaderOf(context),
                         ),
                         columns: const [
                           DataColumn(label: _Th('PO Number')),
@@ -640,14 +672,34 @@ class _PoDashboardBody extends StatelessWidget {
                             DataRow(
                               cells: [
                                 DataCell(
-                                  Text(
-                                    po.orderNumber,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 112,
+                                    ),
+                                    child: Text(
+                                      po.orderNumber,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
-                                DataCell(Text(po.supplierName)),
+                                DataCell(
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 108,
+                                    ),
+                                    child: Text(
+                                      po.supplierName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ),
                                 DataCell(
                                   Text(
                                     po.warehouseName,
@@ -767,7 +819,7 @@ class _PoDashboardBody extends StatelessWidget {
                       horizontalMargin: 20,
                       columnSpacing: 16,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: _Th('SKU')),
@@ -911,6 +963,38 @@ class _WoDashboardBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
+        AnalyticsBarChartCard(
+          title: 'Warehouse Operations Workload (Live)',
+          subtitle:
+              'Assigned warehouse receiving, preparation & shipment queues',
+          points: [
+            AnalyticsBarPoint(
+              label: 'Incoming Awaiting Receipt',
+              value: double.tryParse('$incoming') ?? 0,
+              formattedValue: '$incoming',
+              color: ScwmsColors.info,
+            ),
+            AnalyticsBarPoint(
+              label: 'Orders to Prepare',
+              value: double.tryParse('$toPrepare') ?? 0,
+              formattedValue: '$toPrepare',
+              color: ScwmsColors.warning,
+            ),
+            AnalyticsBarPoint(
+              label: 'Active Shipments',
+              value: double.tryParse('$activeSh') ?? 0,
+              formattedValue: '$activeSh',
+              color: ScwmsColors.primary,
+            ),
+            AnalyticsBarPoint(
+              label: 'Low-Stock Alerts',
+              value: data.lowStockAlerts.length.toDouble(),
+              formattedValue: '${data.lowStockAlerts.length}',
+              color: ScwmsColors.error,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
         _SplitTwoColumn(
           left: SectionCard(
             title: 'Incoming Goods Awaiting Receipt',
@@ -930,7 +1014,7 @@ class _WoDashboardBody extends StatelessWidget {
                         horizontalMargin: 16,
                         columnSpacing: 12,
                         headingRowColor: WidgetStateProperty.all(
-                          ScwmsColors.tableHeader,
+                          ScwmsColors.tableHeaderOf(context),
                         ),
                         columns: const [
                           DataColumn(label: _Th('PO Number')),
@@ -945,14 +1029,34 @@ class _WoDashboardBody extends StatelessWidget {
                             DataRow(
                               cells: [
                                 DataCell(
-                                  Text(
-                                    po.orderNumber,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 112,
+                                    ),
+                                    child: Text(
+                                      po.orderNumber,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
-                                DataCell(Text(po.supplierName)),
+                                DataCell(
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 108,
+                                    ),
+                                    child: Text(
+                                      po.supplierName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ),
                                 DataCell(
                                   Text(
                                     po.warehouseName,
@@ -1068,7 +1172,7 @@ class _WoDashboardBody extends StatelessWidget {
                       horizontalMargin: 20,
                       columnSpacing: 16,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: _Th('Shipment #')),
@@ -1213,6 +1317,31 @@ class _SoDashboardBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
+        AnalyticsBarChartCard(
+          title: 'Sales & Fulfillment Overview (Live)',
+          subtitle: 'Live customer order and shipment pipeline counts',
+          points: [
+            AnalyticsBarPoint(
+              label: 'Open Sales Orders',
+              value: double.tryParse('$openOrders') ?? 0,
+              formattedValue: '$openOrders',
+              color: ScwmsColors.primary,
+            ),
+            AnalyticsBarPoint(
+              label: 'Completed Orders (MTD)',
+              value: double.tryParse('$completedOrders') ?? 0,
+              formattedValue: '$completedOrders',
+              color: ScwmsColors.success,
+            ),
+            AnalyticsBarPoint(
+              label: 'Shipments Awaiting Delivery',
+              value: double.tryParse('$awaitingDelivery') ?? 0,
+              formattedValue: '$awaitingDelivery',
+              color: ScwmsColors.info,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
         _SplitTwoColumn(
           left: SectionCard(
             title: 'Open Sales Orders',
@@ -1227,10 +1356,10 @@ class _SoDashboardBody extends StatelessWidget {
                         headingRowHeight: 44,
                         dataRowMinHeight: 52,
                         dataRowMaxHeight: 60,
-                        horizontalMargin: 16,
-                        columnSpacing: 12,
+                        horizontalMargin: 12,
+                        columnSpacing: 10,
                         headingRowColor: WidgetStateProperty.all(
-                          ScwmsColors.tableHeader,
+                          ScwmsColors.tableHeaderOf(context),
                         ),
                         columns: const [
                           DataColumn(label: _Th('Order #')),
@@ -1246,19 +1375,41 @@ class _SoDashboardBody extends StatelessWidget {
                             DataRow(
                               cells: [
                                 DataCell(
-                                  Text(
-                                    so.orderNumber,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 135,
+                                    ),
+                                    child: Text(
+                                      so.orderNumber,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
-                                DataCell(Text(so.customerName)),
                                 DataCell(
-                                  Text(
-                                    so.warehouseName,
-                                    style: const TextStyle(
-                                      color: ScwmsColors.textSecondary,
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 130,
+                                    ),
+                                    child: Text(
+                                      so.customerName,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                                DataCell(
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 100,
+                                    ),
+                                    child: Text(
+                                      so.warehouseName,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: ScwmsColors.textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1370,7 +1521,7 @@ class _SoDashboardBody extends StatelessWidget {
                       horizontalMargin: 20,
                       columnSpacing: 16,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: _Th('Order #')),

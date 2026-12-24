@@ -206,8 +206,10 @@ class _WarehouseDetailsScreenState
           ),
           const SizedBox(height: 18),
           Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: ScwmsColors.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: ScwmsColors.borderOf(context)),
+              ),
             ),
             child: Row(
               children: [
@@ -251,9 +253,9 @@ class _WarehouseDetailsScreenState
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,7 +299,7 @@ class _WarehouseDetailsScreenState
                   horizontalMargin: 16,
                   columnSpacing: 14,
                   headingRowColor: WidgetStateProperty.all(
-                    ScwmsColors.tableHeader,
+                    ScwmsColors.tableHeaderOf(context),
                   ),
                   columns: const [
                     DataColumn(label: Text('PO NUMBER')),
@@ -355,7 +357,7 @@ class _WarehouseDetailsScreenState
                   horizontalMargin: 16,
                   columnSpacing: 14,
                   headingRowColor: WidgetStateProperty.all(
-                    ScwmsColors.tableHeader,
+                    ScwmsColors.tableHeaderOf(context),
                   ),
                   columns: const [
                     DataColumn(label: Text('SKU')),
@@ -426,7 +428,7 @@ class _WarehouseDetailsScreenState
                   horizontalMargin: 16,
                   columnSpacing: 14,
                   headingRowColor: WidgetStateProperty.all(
-                    ScwmsColors.tableHeader,
+                    ScwmsColors.tableHeaderOf(context),
                   ),
                   columns: const [
                     DataColumn(label: Text('EMPLOYEE NAME')),

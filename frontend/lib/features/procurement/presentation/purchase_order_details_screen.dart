@@ -26,12 +26,14 @@ class PurchaseOrderDetailsScreen extends ConsumerStatefulWidget {
 
 class _PurchaseOrderDetailsScreenState
     extends ConsumerState<PurchaseOrderDetailsScreen> {
-  int _tab = 0; // 0=Overview, 1=Items, 2=Receiving, 3=Payment
+  int _tab = 0; // 0=Overview, 1=Items, 2=Receiving, 3=Payment, 4=Correspondence
   bool _loading = true;
   bool _busy = false;
   ApiFailure? _error;
+  ApiFailure? _actionError;
   PurchaseOrderDetail? _order;
   List<PurchaseReceiptSummary> _receipts = const [];
+  List<PurchaseCorrespondenceItem> _correspondence = const [];
 
   @override
   void initState() {
@@ -43,15 +45,24 @@ class _PurchaseOrderDetailsScreenState
     setState(() {
       _loading = true;
       _error = null;
+      _actionError = null;
     });
     try {
       final repo = ref.read(purchaseRepositoryProvider);
+      final role = ref.read(authControllerProvider).user?.role;
+      final canViewCorrespondence =
+          role == UserRole.admin || role == UserRole.po;
       final order = await repo.getOrder(widget.orderId);
       final receipts = await repo.listReceipts(widget.orderId);
+      final corr =
+          canViewCorrespondence
+              ? await repo.listCorrespondence(widget.orderId)
+              : const <PurchaseCorrespondenceItem>[];
       if (!mounted) return;
       setState(() {
         _order = order;
         _receipts = receipts;
+        _correspondence = corr;
         _loading = false;
       });
     } on ApiFailure catch (e) {
@@ -68,18 +79,49 @@ class _PurchaseOrderDetailsScreenState
     setState(() => _busy = true);
     try {
       final updated = await fn();
+      final repo = ref.read(purchaseRepositoryProvider);
+      final role = ref.read(authControllerProvider).user?.role;
+      final canViewCorrespondence =
+          role == UserRole.admin || role == UserRole.po;
+      List<PurchaseReceiptSummary> receipts = _receipts;
+      List<PurchaseCorrespondenceItem> corr = _correspondence;
+      try {
+        receipts = await repo.listReceipts(widget.orderId);
+        if (canViewCorrespondence) {
+          corr = await repo.listCorrespondence(widget.orderId);
+        }
+      } on ApiFailure {
+        // Keep previously loaded tabs if auxiliary refresh transiently fails;
+        // primary order transition already succeeded on the backend.
+      }
       if (mounted) {
         setState(() {
           _order = updated;
+          _receipts = receipts;
+          _correspondence = corr;
+          _actionError = null;
           _busy = false;
         });
       }
     } on ApiFailure catch (e) {
       if (mounted) {
-        setState(() => _busy = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+        setState(() {
+          _actionError = e;
+          _busy = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e.statusCode == 409
+                  ? 'Conflict (${e.code}): ${e.message}'
+                  : e.message,
+            ),
+            action:
+                e.statusCode == 409
+                    ? SnackBarAction(label: 'Reload', onPressed: _load)
+                    : null,
+          ),
+        );
       }
     }
   }
@@ -98,9 +140,9 @@ class _PurchaseOrderDetailsScreenState
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: ScwmsColors.surface,
+                  color: ScwmsColors.surfaceOf(context),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ScwmsColors.border),
+                  border: Border.all(color: ScwmsColors.borderOf(context)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -181,9 +223,9 @@ class _PurchaseOrderDetailsScreenState
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: ScwmsColors.surface,
+                  color: ScwmsColors.surfaceOf(context),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ScwmsColors.border),
+                  border: Border.all(color: ScwmsColors.borderOf(context)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -271,9 +313,9 @@ class _PurchaseOrderDetailsScreenState
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: ScwmsColors.surface,
+                  color: ScwmsColors.surfaceOf(context),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ScwmsColors.border),
+                  border: Border.all(color: ScwmsColors.borderOf(context)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -355,9 +397,11 @@ class _PurchaseOrderDetailsScreenState
                     child: Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: ScwmsColors.surface,
+                        color: ScwmsColors.surfaceOf(context),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: ScwmsColors.border),
+                        border: Border.all(
+                          color: ScwmsColors.borderOf(context),
+                        ),
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -476,6 +520,14 @@ class _PurchaseOrderDetailsScreenState
             ),
           ),
           const SizedBox(height: 4),
+          if (_actionError != null) ...[
+            ErrorStateBanner(
+              message: _actionError!.message,
+              code: _actionError!.code,
+              onRetry: _load,
+            ),
+            const SizedBox(height: 12),
+          ],
           Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -513,6 +565,16 @@ class _PurchaseOrderDetailsScreenState
                 spacing: 10,
                 runSpacing: 8,
                 children: [
+                  if (o.can('EDIT'))
+                    OutlinedButton.icon(
+                      onPressed:
+                          _busy
+                              ? null
+                              : () =>
+                                  context.go('/purchase-orders/${o.id}/edit'),
+                      icon: const Icon(Icons.edit_outlined, size: 16),
+                      label: const Text('Edit Order'),
+                    ),
                   if (o.can('SUBMIT'))
                     ElevatedButton(
                       onPressed:
@@ -591,7 +653,7 @@ class _PurchaseOrderDetailsScreenState
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: ScwmsColors.error,
-                        side: const BorderSide(color: ScwmsColors.error),
+                        side: BorderSide(color: ScwmsColors.error),
                       ),
                       onPressed: _busy ? null : () => _openCancelDialog(o),
                       child: const Text('Cancel Order'),
@@ -602,8 +664,10 @@ class _PurchaseOrderDetailsScreenState
           ),
           const SizedBox(height: 18),
           Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: ScwmsColors.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: ScwmsColors.borderOf(context)),
+              ),
             ),
             child: Row(
               children: [
@@ -615,6 +679,12 @@ class _PurchaseOrderDetailsScreenState
                 if (showFinancials) ...[
                   const SizedBox(width: 24),
                   _Tab('Payment', _tab == 3, () => setState(() => _tab = 3)),
+                  const SizedBox(width: 24),
+                  _Tab(
+                    'Email Log (${_correspondence.length})',
+                    _tab == 4,
+                    () => setState(() => _tab = 4),
+                  ),
                 ],
               ],
             ),
@@ -650,10 +720,68 @@ class _PurchaseOrderDetailsScreenState
             _buildItemsCard(o, showFinancials)
           else if (_tab == 2)
             _buildReceiptsCard()
+          else if (_tab == 3)
+            _buildConfirmationPaymentCard(o, showFinancials)
           else
-            _buildConfirmationPaymentCard(o, showFinancials),
+            _buildCorrespondenceCard(),
         ],
       ),
+    );
+  }
+
+  Widget _buildCorrespondenceCard() {
+    return SectionCard(
+      title: 'Supplier Email Correspondence (Gmail Queue)',
+      footerNote:
+          'Automated outbound purchase order emails dispatched by the backend Gmail queue after ADMIN approval.',
+      child:
+          _correspondence.isEmpty
+              ? const EmptyStateBox(
+                message:
+                    'No email dispatch records yet. Outbound supplier emails are queued automatically upon ADMIN approval.',
+              )
+              : EnterpriseTableContainer(
+                minWidth: 0,
+                child: DataTable(
+                  headingRowColor: WidgetStateProperty.all(
+                    ScwmsColors.tableHeaderOf(context),
+                  ),
+                  horizontalMargin: 12,
+                  columnSpacing: 14,
+                  columns: const [
+                    DataColumn(label: Text('Recipient')),
+                    DataColumn(label: Text('Subject')),
+                    DataColumn(label: Text('Status')),
+                    DataColumn(label: Text('Created')),
+                    DataColumn(label: Text('Sent At')),
+                  ],
+                  rows: [
+                    for (final c in _correspondence)
+                      DataRow(
+                        cells: [
+                          DataCell(Text(c.recipient)),
+                          DataCell(
+                            Text(
+                              c.subject,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          DataCell(StatusBadge.fromStatus(c.status)),
+                          DataCell(Text(ScwmsFormatters.dateTime(c.createdAt))),
+                          DataCell(
+                            Text(
+                              c.sentAt == null
+                                  ? '—'
+                                  : ScwmsFormatters.dateTime(c.sentAt!),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
     );
   }
 
@@ -661,9 +789,9 @@ class _PurchaseOrderDetailsScreenState
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -704,9 +832,9 @@ class _PurchaseOrderDetailsScreenState
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -776,7 +904,7 @@ class _PurchaseOrderDetailsScreenState
                   horizontalMargin: 16,
                   columnSpacing: 12,
                   headingRowColor: WidgetStateProperty.all(
-                    ScwmsColors.tableHeader,
+                    ScwmsColors.tableHeaderOf(context),
                   ),
                   columns: [
                     const DataColumn(label: Text('SKU')),
@@ -868,7 +996,7 @@ class _PurchaseOrderDetailsScreenState
                   horizontalMargin: 16,
                   columnSpacing: 12,
                   headingRowColor: WidgetStateProperty.all(
-                    ScwmsColors.tableHeader,
+                    ScwmsColors.tableHeaderOf(context),
                   ),
                   columns: const [
                     DataColumn(label: Text('Received At')),
@@ -916,9 +1044,9 @@ class _LifecycleStepper extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceAround,

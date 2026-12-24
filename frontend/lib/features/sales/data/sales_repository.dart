@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
@@ -183,6 +182,7 @@ abstract class SalesRepository {
     String? status,
     String? customerId,
     String? warehouseId,
+    String? sort,
   });
 
   Future<SalesOrderDetail> getOrder(String id);
@@ -218,6 +218,7 @@ class RemoteSalesRepository implements SalesRepository {
     String? status,
     String? customerId,
     String? warehouseId,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/sales-orders',
@@ -230,6 +231,7 @@ class RemoteSalesRepository implements SalesRepository {
           'customerId': customerId,
         if (warehouseId != null && warehouseId.isNotEmpty)
           'warehouseId': warehouseId,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, SalesOrderDetail.fromJson);
@@ -360,6 +362,7 @@ class FixtureSalesRepository implements SalesRepository {
     String? status,
     String? customerId,
     String? warehouseId,
+    String? sort,
   }) async {
     final query = (q ?? '').trim().toLowerCase();
     final filtered =
@@ -508,6 +511,5 @@ class FixtureSalesRepository implements SalesRepository {
 }
 
 final salesRepositoryProvider = Provider<SalesRepository>((ref) {
-  if (AppConfig.useFixtures) return FixtureSalesRepository();
   return RemoteSalesRepository(ref.watch(apiClientProvider));
 });

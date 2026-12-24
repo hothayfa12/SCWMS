@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/auth/user_profile.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import 'dashboard_models.dart';
 
@@ -607,9 +606,6 @@ class FixtureDashboardRepository implements DashboardRepository {
 }
 
 final dashboardRepositoryProvider = Provider<DashboardRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixtureDashboardRepository();
-  }
   return RemoteDashboardRepository(ref.watch(apiClientProvider));
 });
 

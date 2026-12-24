@@ -137,9 +137,9 @@ class PaginationBar extends StatelessWidget {
         children: [
           Text(
             'Showing $start–$end of $totalElements $entityLabel',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
-              color: ScwmsColors.textSecondary,
+              color: ScwmsColors.textSecondaryOf(context),
             ),
           ),
           Row(
@@ -152,10 +152,10 @@ class PaginationBar extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Page ${page + 1} of $safeTotalPages',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
-                  color: ScwmsColors.textPrimary,
+                  color: ScwmsColors.textPrimaryOf(context),
                 ),
               ),
               const SizedBox(width: 8),

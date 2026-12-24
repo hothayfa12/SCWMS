@@ -121,12 +121,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'My Account',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w700,
-              color: ScwmsColors.textPrimary,
+              color: ScwmsColors.textPrimaryOf(context),
               letterSpacing: -0.4,
             ),
           ),
@@ -138,8 +138,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           const SizedBox(height: 20),
           // Underline tab bar matching S25.png
           Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: ScwmsColors.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: ScwmsColors.borderOf(context)),
+              ),
             ),
             child: Row(
               children: [
@@ -214,21 +216,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Form(
         key: _profileFormKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Profile Information',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: ScwmsColors.textPrimary,
+                color: ScwmsColors.textPrimaryOf(context),
               ),
             ),
             const SizedBox(height: 20),
@@ -252,10 +254,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                   children: [
                     Text(
                       user.fullName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: ScwmsColors.textPrimary,
+                        color: ScwmsColors.textPrimaryOf(context),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -395,19 +397,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Display & Table Preferences',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: ScwmsColors.textPrimary,
+              color: ScwmsColors.textPrimaryOf(context),
             ),
           ),
           const SizedBox(height: 6),
@@ -507,17 +509,37 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: false,
-            onChanged: null,
-            title: const Text(
-              'Email Notifications',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color:
+                  ScwmsColors.isDark(context)
+                      ? ScwmsColors.primary.withValues(alpha: 0.12)
+                      : ScwmsColors.infoBg.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: ScwmsColors.primary.withValues(alpha: 0.25),
+              ),
             ),
-            subtitle: const Text(
-              'Employee email alerts are disabled by backend policy; supplier PO emails are dispatched automatically by the backend Gmail queue.',
-              style: TextStyle(fontSize: 12, color: ScwmsColors.textSecondary),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: ScwmsColors.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Email Delivery Policy: Supplier purchase-order emails are dispatched automatically by the backend Gmail queue on approval. Per-employee email alerts are not enabled by backend policy.',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: ScwmsColors.textSecondaryOf(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -547,28 +569,28 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: ScwmsColors.surface,
+        color: ScwmsColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ScwmsColors.border),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Account Security & Session',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: ScwmsColors.textPrimary,
+              color: ScwmsColors.textPrimaryOf(context),
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Password & Security',
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
-              color: ScwmsColors.textPrimary,
+              color: ScwmsColors.textPrimaryOf(context),
             ),
           ),
           const SizedBox(height: 6),
@@ -587,12 +609,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           const SizedBox(height: 22),
           const Divider(height: 1),
           const SizedBox(height: 20),
-          const Text(
+          Text(
             'Active Session',
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
-              color: ScwmsColors.textPrimary,
+              color: ScwmsColors.textPrimaryOf(context),
             ),
           ),
           const SizedBox(height: 6),

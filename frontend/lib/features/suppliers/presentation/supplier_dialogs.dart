@@ -102,9 +102,9 @@ class _SupplierFormDialogState extends ConsumerState<SupplierFormDialog> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: ScwmsColors.surface,
+            color: ScwmsColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ScwmsColors.border),
+            border: Border.all(color: ScwmsColors.borderOf(context)),
           ),
           child: SingleChildScrollView(
             child: Form(
@@ -380,9 +380,9 @@ class _SupplierOfferDialogState extends ConsumerState<SupplierOfferDialog> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: ScwmsColors.surface,
+            color: ScwmsColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ScwmsColors.border),
+            border: Border.all(color: ScwmsColors.borderOf(context)),
           ),
           child: Form(
             key: _formKey,

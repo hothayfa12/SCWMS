@@ -69,6 +69,10 @@ class UserProfile {
     if (path == '/dashboard' || path == '/account') return true;
     if (path.startsWith('/products')) return hasPermission('PRODUCT_READ');
     if (path.startsWith('/suppliers')) return hasPermission('SUPPLIER_READ');
+    if (path == '/purchase-orders/new' ||
+        RegExp(r'^/purchase-orders/[^/]+/edit$').hasMatch(path)) {
+      return hasPermission('PURCHASE_MANAGE');
+    }
     if (path.startsWith('/purchase-orders')) {
       return hasPermission('PURCHASE_READ');
     }

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
 import 'catalog_models.dart';
@@ -13,6 +12,7 @@ abstract class CatalogRepository {
     String? q,
     String? categoryId,
     String? status,
+    String? sort,
   });
 
   Future<ProductItem> getProduct(String id);
@@ -88,6 +88,7 @@ class RemoteCatalogRepository implements CatalogRepository {
     String? q,
     String? categoryId,
     String? status,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/products',
@@ -98,6 +99,7 @@ class RemoteCatalogRepository implements CatalogRepository {
         if (categoryId != null && categoryId.isNotEmpty)
           'categoryId': categoryId,
         if (status != null && status.isNotEmpty) 'status': status,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, ProductItem.fromJson);
@@ -389,6 +391,7 @@ class FixtureCatalogRepository implements CatalogRepository {
     String? q,
     String? categoryId,
     String? status,
+    String? sort,
   }) async {
     var list = List<ProductItem>.from(_products);
     if (q != null && q.trim().isNotEmpty) {
@@ -649,8 +652,5 @@ class FixtureCatalogRepository implements CatalogRepository {
 }
 
 final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixtureCatalogRepository();
-  }
   return RemoteCatalogRepository(ref.watch(apiClientProvider));
 });

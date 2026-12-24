@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
 
@@ -55,6 +54,7 @@ abstract class AuditRepository {
     String? reference,
     String? from,
     String? to,
+    String? sort,
   });
 }
 
@@ -72,6 +72,7 @@ class RemoteAuditRepository implements AuditRepository {
     String? reference,
     String? from,
     String? to,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/audit-log',
@@ -85,6 +86,7 @@ class RemoteAuditRepository implements AuditRepository {
           'reference': reference.trim(),
         if (from != null && from.trim().isNotEmpty) 'from': from.trim(),
         if (to != null && to.trim().isNotEmpty) 'to': to.trim(),
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, AuditLogItem.fromJson);
@@ -128,6 +130,7 @@ class FixtureAuditRepository implements AuditRepository {
     String? reference,
     String? from,
     String? to,
+    String? sort,
   }) async {
     final list =
         _items.where((e) {
@@ -157,6 +160,5 @@ class FixtureAuditRepository implements AuditRepository {
 }
 
 final auditRepositoryProvider = Provider<AuditRepository>((ref) {
-  if (AppConfig.useFixtures) return FixtureAuditRepository();
   return RemoteAuditRepository(ref.watch(apiClientProvider));
 });

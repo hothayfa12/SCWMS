@@ -26,6 +26,7 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
   final _searchCtrl = TextEditingController();
   String _role = '';
   String _status = '';
+  String _sort = '';
   int _page = 0;
 
   bool _loading = true;
@@ -51,8 +52,8 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
           .read(warehouseRepositoryProvider)
           .listWarehouses(size: 100, status: 'ACTIVE');
       if (mounted) setState(() => _warehouses = wh.items);
-    } on ApiFailure {
-      // ignore optional list
+    } on ApiFailure catch (e) {
+      if (mounted) setState(() => _error = e);
     }
     await _load();
   }
@@ -62,15 +63,18 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final res = await ref
           .read(employeeRepositoryProvider)
           .listEmployees(
             page: _page,
-            size: 20,
+            size: pageSize,
             q: _searchCtrl.text,
             role: _role.isEmpty ? null : _role,
             status: _status.isEmpty ? null : _status,
+            sort: _sort.isEmpty ? null : _sort,
           );
       if (!mounted) return;
       setState(() {
@@ -152,6 +156,50 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
     }
   }
 
+  Future<void> _enableEmployee(UserProfile emp) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: Text('Enable ${emp.fullName}'),
+            content: Text(
+              'Restore ACTIVE status for ${emp.fullName} (${emp.email})?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Enable Account'),
+              ),
+            ],
+          ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref
+          .read(employeeRepositoryProvider)
+          .updateEmployee(
+            id: emp.id,
+            expectedVersion: emp.version,
+            fullName: emp.fullName,
+            email: emp.email,
+            role: emp.role.apiValue,
+            status: 'ACTIVE',
+            warehouseIds: emp.warehouseIds,
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Re-enabled account for ${emp.fullName}.')),
+      );
+      await _load();
+    } on ApiFailure catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
   BadgeTone _roleTone(UserRole role) {
     return switch (role) {
       UserRole.admin => BadgeTone.neutral,
@@ -217,9 +265,9 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -313,6 +361,39 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 175,
+                        child: DropdownButtonFormField<String>(
+                          value: _sort,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Sort'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text('Newest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'fullName,asc',
+                              child: Text('Name (A-Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'fullName,desc',
+                              child: Text('Name (Z-A)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'role,asc',
+                              child: Text('Role (A-Z)'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _sort = v ?? '';
+                              _page = 0;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
                       Text(
                         '${_data?.totalElements ?? items.length} employees',
                         style: const TextStyle(
@@ -341,7 +422,7 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
                       horizontalMargin: 12,
                       columnSpacing: 12,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: Text('EMPLOYEE NAME')),
@@ -406,6 +487,16 @@ class _EmployeesScreenState extends ConsumerState<EmployeesScreen> {
                                         ),
                                         onPressed: () => _disableEmployee(e),
                                         child: const Text('Disable'),
+                                      )
+                                    else if (e.id != currentUserId &&
+                                        e.status != 'ACTIVE')
+                                      TextButton(
+                                        style: TextButton.styleFrom(
+                                          foregroundColor:
+                                              ScwmsColors.successFg,
+                                        ),
+                                        onPressed: () => _enableEmployee(e),
+                                        child: const Text('Enable'),
                                       ),
                                   ],
                                 ),

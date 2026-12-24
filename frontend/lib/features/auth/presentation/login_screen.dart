@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/scwms_theme.dart';
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 
 /// S01 — Login Screen (standalone without App Shell).
 class LoginScreen extends ConsumerStatefulWidget {
@@ -39,11 +38,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (mounted) setState(() => _submitting = false);
   }
 
-  void _fillFixture(String email) {
-    _emailController.text = email;
-    _passwordController.text = 'DevFixturePass123!';
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
@@ -61,9 +55,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(32, 36, 32, 28),
                   decoration: BoxDecoration(
-                    color: ScwmsColors.surface,
+                    color: ScwmsColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: ScwmsColors.border),
+                    border: Border.all(color: ScwmsColors.borderOf(context)),
                   ),
                   child: Form(
                     key: _formKey,
@@ -246,83 +240,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                 ),
               ),
-              if (AppConfig.useFixtures) ...[
-                const SizedBox(height: 16),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: ScwmsColors.warningBg,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: ScwmsColors.warning.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Dev Fixture Mode (not live API) — Quick Fill:',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: ScwmsColors.warningFg,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            _QuickRoleChip(
-                              label: 'ADMIN',
-                              onTap: () => _fillFixture('admin@scwms.dev'),
-                            ),
-                            _QuickRoleChip(
-                              label: 'PO',
-                              onTap: () => _fillFixture('po@scwms.dev'),
-                            ),
-                            _QuickRoleChip(
-                              label: 'WO',
-                              onTap: () => _fillFixture('wo@scwms.dev'),
-                            ),
-                            _QuickRoleChip(
-                              label: 'SO',
-                              onTap: () => _fillFixture('so@scwms.dev'),
-                            ),
-                            _QuickRoleChip(
-                              label: 'Force Password Change',
-                              onTap: () => _fillFixture('firstlogin@scwms.dev'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _QuickRoleChip extends StatelessWidget {
-  const _QuickRoleChip({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionChip(
-      label: Text(label, style: const TextStyle(fontSize: 11.5)),
-      onPressed: onTap,
-      visualDensity: VisualDensity.compact,
-      backgroundColor: Colors.white,
     );
   }
 }

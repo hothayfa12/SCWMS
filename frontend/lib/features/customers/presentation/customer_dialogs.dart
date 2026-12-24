@@ -150,9 +150,9 @@ class _CustomerFormDialogState extends ConsumerState<CustomerFormDialog> {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: ScwmsColors.surface,
+            color: ScwmsColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ScwmsColors.border),
+            border: Border.all(color: ScwmsColors.borderOf(context)),
           ),
           child: SingleChildScrollView(
             child: Form(
@@ -306,9 +306,11 @@ class _CustomerFormDialogState extends ConsumerState<CustomerFormDialog> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: ScwmsColors.background,
+                        color: Theme.of(context).scaffoldBackgroundColor,
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: ScwmsColors.border),
+                        border: Border.all(
+                          color: ScwmsColors.borderOf(context),
+                        ),
                       ),
                       child: Column(
                         children: [

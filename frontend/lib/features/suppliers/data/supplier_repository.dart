@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
 import '../../catalog/data/catalog_models.dart';
@@ -452,8 +451,5 @@ class FixtureSupplierRepository implements SupplierRepository {
 }
 
 final supplierRepositoryProvider = Provider<SupplierRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixtureSupplierRepository();
-  }
   return RemoteSupplierRepository(ref.watch(apiClientProvider));
 });

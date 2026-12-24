@@ -46,12 +46,14 @@ class _WarehousesScreenState extends ConsumerState<WarehousesScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final res = await ref
           .read(warehouseRepositoryProvider)
           .listWarehouses(
             page: _page,
-            size: 20,
+            size: pageSize,
             q: _searchCtrl.text,
             status: _status,
           );
@@ -135,9 +137,9 @@ class _WarehousesScreenState extends ConsumerState<WarehousesScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -217,7 +219,7 @@ class _WarehousesScreenState extends ConsumerState<WarehousesScreen> {
                       horizontalMargin: 20,
                       columnSpacing: 18,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: Text('WAREHOUSE NAME')),

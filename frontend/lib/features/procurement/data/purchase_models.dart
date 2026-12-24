@@ -245,3 +245,38 @@ class ReceiptLineInput {
       'inspectionNotes': inspectionNotes!.trim(),
   };
 }
+
+class PurchaseCorrespondenceItem {
+  const PurchaseCorrespondenceItem({
+    required this.id,
+    required this.recipient,
+    required this.subject,
+    required this.status,
+    required this.createdAt,
+    this.sentAt,
+    this.messageId,
+    this.content,
+  });
+
+  final String id;
+  final String recipient;
+  final String subject;
+  final String status;
+  final String createdAt;
+  final String? sentAt;
+  final String? messageId;
+  final String? content;
+
+  factory PurchaseCorrespondenceItem.fromJson(Map<String, dynamic> json) {
+    return PurchaseCorrespondenceItem(
+      id: (json['id'] ?? '').toString(),
+      recipient: (json['recipient'] ?? '').toString(),
+      subject: (json['subject'] ?? '').toString(),
+      status: (json['status'] ?? 'PENDING').toString(),
+      createdAt: (json['createdAt'] ?? '').toString(),
+      sentAt: json['sentAt']?.toString(),
+      messageId: json['messageId']?.toString(),
+      content: json['content']?.toString(),
+    );
+  }
+}

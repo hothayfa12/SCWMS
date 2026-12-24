@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
 import '../../../core/auth/user_profile.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
@@ -14,6 +13,7 @@ abstract class EmployeeRepository {
     String? q,
     String? role,
     String? status,
+    String? sort,
   });
 
   Future<UserProfile> createEmployee({
@@ -54,6 +54,7 @@ class RemoteEmployeeRepository implements EmployeeRepository {
     String? q,
     String? role,
     String? status,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/employees',
@@ -63,6 +64,7 @@ class RemoteEmployeeRepository implements EmployeeRepository {
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         if (role != null && role.isNotEmpty) 'role': role,
         if (status != null && status.isNotEmpty) 'status': status,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, UserProfile.fromJson);
@@ -164,6 +166,7 @@ class FixtureEmployeeRepository implements EmployeeRepository {
     String? q,
     String? role,
     String? status,
+    String? sort,
   }) async {
     final needle = (q ?? '').trim().toLowerCase();
     final list =
@@ -295,6 +298,5 @@ class FixtureEmployeeRepository implements EmployeeRepository {
 }
 
 final employeeRepositoryProvider = Provider<EmployeeRepository>((ref) {
-  if (AppConfig.useFixtures) return FixtureEmployeeRepository();
   return RemoteEmployeeRepository(ref.watch(apiClientProvider));
 });

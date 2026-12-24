@@ -48,6 +48,24 @@ class ScwmsColors {
 
   static const Color neutralBg = Color(0xFFF1F5F9);
   static const Color neutralFg = Color(0xFF334155);
+
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color surfaceOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF1E293B) : surface;
+
+  static Color borderOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF334155) : border;
+
+  static Color textPrimaryOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFFF8FAFC) : textPrimary;
+
+  static Color textSecondaryOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF94A3B8) : textSecondary;
+
+  static Color tableHeaderOf(BuildContext context) =>
+      isDark(context) ? const Color(0xFF0F172A) : tableHeader;
 }
 
 class ScwmsTheme {

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/paginated_result.dart';
 
@@ -309,8 +308,5 @@ class FixtureCustomerRepository implements CustomerRepository {
 }
 
 final customerRepositoryProvider = Provider<CustomerRepository>((ref) {
-  if (AppConfig.useFixtures) {
-    return FixtureCustomerRepository();
-  }
   return RemoteCustomerRepository(ref.watch(apiClientProvider));
 });

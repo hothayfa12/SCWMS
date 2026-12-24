@@ -16,6 +16,47 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../warehouses/data/warehouse_repository.dart';
 import '../data/report_repository.dart';
 
+/// Pure helper formatting backend `/api/v1/reports/inventory` `totals.byUnit`
+/// WITHOUT summing incompatible units (e.g. Pack + Piece are kept strictly separate).
+({String displayValue, String subtitle, bool hasMultipleUnits})
+formatInventoryMetricByUnit(
+  Map<String, dynamic> totals,
+  String key, {
+  required String singleUnitFallbackSubtitle,
+}) {
+  final byUnit = totals['byUnit'];
+  if (byUnit is List && byUnit.isNotEmpty) {
+    final parts = <String>[];
+    for (final item in byUnit) {
+      if (item is Map) {
+        final raw = (item[key] ?? '0').toString();
+        final unitName = (item['unit'] ?? '').toString().trim();
+        final qty = ScwmsFormatters.quantity(raw);
+        parts.add(unitName.isNotEmpty ? '$qty $unitName' : qty);
+      }
+    }
+    if (parts.length == 1) {
+      return (
+        displayValue: parts.first,
+        subtitle: singleUnitFallbackSubtitle,
+        hasMultipleUnits: false,
+      );
+    }
+    if (parts.length > 1) {
+      return (
+        displayValue: parts.join(' · '),
+        subtitle: 'Separate totals by unit (no cross-unit sum)',
+        hasMultipleUnits: true,
+      );
+    }
+  }
+  return (
+    displayValue: ScwmsFormatters.quantity((totals[key] ?? '0').toString()),
+    subtitle: singleUnitFallbackSubtitle,
+    hasMultipleUnits: false,
+  );
+}
+
 /// S22 — Reports Screen (Inventory, Sales, Procurement + Real CSV Export).
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key});
@@ -77,8 +118,8 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       if (mounted) {
         setState(() => _warehouses = wh.items);
       }
-    } on ApiFailure {
-      // Optional warehouse filter list
+    } on ApiFailure catch (e) {
+      if (mounted) setState(() => _error = e);
     }
     await _load();
   }
@@ -88,13 +129,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final res = await ref
           .read(reportRepositoryProvider)
           .fetchReport(
             _activeType,
             page: _page,
-            size: 20,
+            size: pageSize,
             warehouseId: _warehouseId.isEmpty ? null : _warehouseId,
             from: _fromCtrl.text,
             to: _toCtrl.text,
@@ -231,8 +274,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ),
           const SizedBox(height: 16),
           Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: ScwmsColors.border)),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: ScwmsColors.borderOf(context)),
+              ),
             ),
             child: Wrap(
               spacing: 8,
@@ -287,9 +332,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Wrap(
               spacing: 12,
@@ -373,9 +418,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -435,6 +480,25 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
   Widget _buildKpis(ReportResponse r) {
     final t = r.totals;
+    final usableFmt = formatInventoryMetricByUnit(
+      t,
+      'usablePhysical',
+      singleUnitFallbackSubtitle: 'Excludes damaged units',
+    );
+    final reservedFmt = formatInventoryMetricByUnit(
+      t,
+      'reserved',
+      singleUnitFallbackSubtitle: 'Held by open sales orders',
+    );
+    final availableFmt = formatInventoryMetricByUnit(
+      t,
+      'available',
+      singleUnitFallbackSubtitle: 'Usable Physical - Reserved',
+    );
+    final byUnitList =
+        (t['byUnit'] is List)
+            ? (t['byUnit'] as List).whereType<Map>().toList()
+            : const <Map>[];
     final cards =
         _activeType == 'inventory'
             ? [
@@ -444,25 +508,19 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                 subtitle: 'Across ${t['warehouseCount'] ?? 1} warehouse(s)',
               ),
               KpiCard(
-                title: 'Total Usable Physical',
-                value: ScwmsFormatters.quantity(
-                  (t['usablePhysical'] ?? '0').toString(),
-                ),
-                subtitle: 'Excludes damaged units',
+                title: 'Usable Physical (By Unit)',
+                value: usableFmt.displayValue,
+                subtitle: usableFmt.subtitle,
               ),
               KpiCard(
-                title: 'Total Reserved',
-                value: ScwmsFormatters.quantity(
-                  (t['reserved'] ?? '0').toString(),
-                ),
-                subtitle: 'Held by open sales orders',
+                title: 'Reserved (By Unit)',
+                value: reservedFmt.displayValue,
+                subtitle: reservedFmt.subtitle,
               ),
               KpiCard(
-                title: 'Total Available to Sell',
-                value: ScwmsFormatters.quantity(
-                  (t['available'] ?? '0').toString(),
-                ),
-                subtitle: 'Usable Physical - Reserved',
+                title: 'Available to Sell (By Unit)',
+                value: availableFmt.displayValue,
+                subtitle: availableFmt.subtitle,
               ),
             ]
             : [
@@ -484,42 +542,122 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               ),
             ];
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        final cols =
-            c.maxWidth >= 960 ? cards.length : (c.maxWidth >= 560 ? 2 : 1);
-        final rows = <Widget>[];
-        for (var i = 0; i < cards.length; i += cols) {
-          final slice = cards.sublist(
-            i,
-            (i + cols) > cards.length ? cards.length : (i + cols),
-          );
-          rows.add(
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var j = 0; j < cols; j++) ...[
-                    if (j > 0) const SizedBox(width: 14),
-                    Expanded(
-                      child:
-                          j < slice.length ? slice[j] : const SizedBox.shrink(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, c) {
+            final cols =
+                c.maxWidth >= 960 ? cards.length : (c.maxWidth >= 560 ? 2 : 1);
+            final rows = <Widget>[];
+            for (var i = 0; i < cards.length; i += cols) {
+              final slice = cards.sublist(
+                i,
+                (i + cols) > cards.length ? cards.length : (i + cols),
+              );
+              rows.add(
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var j = 0; j < cols; j++) ...[
+                        if (j > 0) const SizedBox(width: 14),
+                        Expanded(
+                          child:
+                              j < slice.length
+                                  ? slice[j]
+                                  : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            }
+            return Column(
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 14),
+                  rows[i],
+                ],
+              ],
+            );
+          },
+        ),
+        if (_activeType == 'inventory' && byUnitList.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          SectionCard(
+            title: 'Totals by Unit of Measure',
+            footerNote:
+                'Quantities with different units of measure are kept separate because no authoritative cross-unit conversion exists.',
+            child: EnterpriseTableContainer(
+              minWidth: 560,
+              child: DataTable(
+                headingRowColor: WidgetStateProperty.all(
+                  ScwmsColors.tableHeaderOf(context),
+                ),
+                columns: const [
+                  DataColumn(label: Text('Unit')),
+                  DataColumn(label: Text('Usable Physical'), numeric: true),
+                  DataColumn(label: Text('Reserved'), numeric: true),
+                  DataColumn(label: Text('Available'), numeric: true),
+                  DataColumn(label: Text('Incoming'), numeric: true),
+                  DataColumn(label: Text('Damaged'), numeric: true),
+                ],
+                rows: [
+                  for (final u in byUnitList)
+                    DataRow(
+                      cells: [
+                        DataCell(
+                          Text(
+                            (u['unit'] ?? '—').toString(),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            ScwmsFormatters.quantity(
+                              (u['usablePhysical'] ?? '0').toString(),
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            ScwmsFormatters.quantity(
+                              (u['reserved'] ?? '0').toString(),
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            ScwmsFormatters.quantity(
+                              (u['available'] ?? '0').toString(),
+                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            ScwmsFormatters.quantity(
+                              (u['incoming'] ?? '0').toString(),
+                            ),
+                          ),
+                        ),
+                        DataCell(
+                          Text(
+                            ScwmsFormatters.quantity(
+                              (u['damaged'] ?? '0').toString(),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
                 ],
               ),
             ),
-          );
-        }
-        return Column(
-          children: [
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const SizedBox(height: 14),
-              rows[i],
-            ],
-          ],
-        );
-      },
+          ),
+        ],
+      ],
     );
   }
 
@@ -531,7 +669,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         dataRowMaxHeight: 56,
         horizontalMargin: 12,
         columnSpacing: 12,
-        headingRowColor: WidgetStateProperty.all(ScwmsColors.tableHeader),
+        headingRowColor: WidgetStateProperty.all(
+          ScwmsColors.tableHeaderOf(context),
+        ),
         columns: const [
           DataColumn(label: Text('Warehouse')),
           DataColumn(label: Text('SKU')),
@@ -597,7 +737,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         dataRowMaxHeight: 56,
         horizontalMargin: 12,
         columnSpacing: 12,
-        headingRowColor: WidgetStateProperty.all(ScwmsColors.tableHeader),
+        headingRowColor: WidgetStateProperty.all(
+          ScwmsColors.tableHeaderOf(context),
+        ),
         columns: const [
           DataColumn(label: Text('PO Number')),
           DataColumn(label: Text('Supplier')),
@@ -656,7 +798,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       dataRowMaxHeight: 56,
       horizontalMargin: 12,
       columnSpacing: 12,
-      headingRowColor: WidgetStateProperty.all(ScwmsColors.tableHeader),
+      headingRowColor: WidgetStateProperty.all(
+        ScwmsColors.tableHeaderOf(context),
+      ),
       columns: const [
         DataColumn(label: Text('SO Number')),
         DataColumn(label: Text('Customer')),

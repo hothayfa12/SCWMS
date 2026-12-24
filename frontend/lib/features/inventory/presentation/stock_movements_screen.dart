@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/scwms_theme.dart';
+import '../../../core/auth/auth_controller.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/formatters/scwms_formatters.dart';
 import '../../../core/network/paginated_result.dart';
@@ -49,13 +50,15 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
       _loading = true;
       _error = null;
     });
+    final pageSize =
+        ref.read(authControllerProvider).preferences?.pageSize ?? 20;
     try {
       final results = await Future.wait([
         ref
             .read(inventoryRepositoryProvider)
             .listMovements(
               page: _page,
-              size: 20,
+              size: pageSize,
               warehouseId: _warehouseId,
               type: _type,
               reference: _refCtrl.text,
@@ -133,9 +136,9 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
           ],
           Container(
             decoration: BoxDecoration(
-              color: ScwmsColors.surface,
+              color: ScwmsColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ScwmsColors.border),
+              border: Border.all(color: ScwmsColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -253,7 +256,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                       horizontalMargin: 20,
                       columnSpacing: 16,
                       headingRowColor: WidgetStateProperty.all(
-                        ScwmsColors.tableHeader,
+                        ScwmsColors.tableHeaderOf(context),
                       ),
                       columns: const [
                         DataColumn(label: Text('Timestamp')),
