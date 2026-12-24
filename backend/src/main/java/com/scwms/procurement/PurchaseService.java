@@ -1,5 +1,5 @@
 package com.scwms.procurement;
-
+import com.scwms.integration.notification.EmployeeNotificationService;
 import com.scwms.procurement.dto.PurchaseRequests.*;
 import com.scwms.procurement.entity.*;
 import com.scwms.catalog.entity.Product;
@@ -31,14 +31,25 @@ public class PurchaseService {
     private final InventoryService inventory;
     private final IdempotencyService idem;
     private final EmailQueue email;
-    public PurchaseService(Store db,Actor actor,References refs,AuditService audit,InventoryService inventory,IdempotencyService idem,EmailQueue email) {
-        this.db=db;
-        this.actor=actor;
-        this.refs=refs;
-        this.audit=audit;
-        this.inventory=inventory;
-        this.idem=idem;
-        this.email=email;
+    private final EmployeeNotificationService notifications;
+    public PurchaseService(
+            Store db,
+            Actor actor,
+            References refs,
+            AuditService audit,
+            InventoryService inventory,
+            IdempotencyService idem,
+            EmailQueue email,
+            EmployeeNotificationService notifications) {
+
+        this.db = db;
+        this.actor = actor;
+        this.refs = refs;
+        this.audit = audit;
+        this.inventory = inventory;
+        this.idem = idem;
+        this.email = email;
+        this.notifications = notifications;
     }
     private PurchaseOrder visible(Long id,boolean lock) {
         actor.require(Role.ADMIN,Role.PO,Role.WO);
@@ -102,8 +113,15 @@ public class PurchaseService {
             state(Set.of(DRAFT,AWAITING_CONFIRMATION,CONFIRMED).contains(p.status()));
             if(!p.status().equals(DRAFT)) {
                 if("SENDING".equals(p.emailSendStatus()))throw ApiException.conflict("EMAIL_IN_PROGRESS","Wait for email sending to complete");
-                p.status(DRAFT).supplierConfirmedAt(null).expectedArrival(null).supplierReference(null).emailSendStatus("NOT_SENT");
-            }
+                p.status(DRAFT)
+                        .supplierConfirmedAt(null)
+                        .expectedArrival(null)
+                        .supplierReference(null)
+                        .emailSendStatus("NOT_SENT")
+                        .submittedAt(null)
+                        .approvedBy(null)
+                        .approvedAt(null)
+                        .rejectionReason(null);            }
         }
         if(create||r.supplierId()!=null) {
             var s=db.get(Supplier.class,key(r.supplierId()));
@@ -160,20 +178,80 @@ public class PurchaseService {
         }
         return idem.execute("purchase:"+id+":"+action,key,request,200,()-> {
             Api.version(p.version(),version);switch(action) {
-                case "submit"-> {
-                    state(p.status()==DRAFT);state(!lines(id).isEmpty());p.status(PENDING_APPROVAL);
-                }
-                case "approve","reject"-> {
-                    state(p.status()==PENDING_APPROVAL);if(p.createdBy().equals(actor.id()))throw ApiException.conflict("SELF_APPROVAL","Creator cannot approve or reject own order");if(action.equals("reject"))text(reason,500);db.add(new PurchaseApprovalEvent().poId(id).actorId(actor.id()).decision(action.equals("approve")?"APPROVED":"REJECTED").fromStatus(p.status().name()).toStatus(action.equals("approve")?"AWAITING_CONFIRMATION":"REJECTED").reason(reason).at(Instant.now()));p.status(action.equals("approve")?AWAITING_CONFIRMATION:REJECTED);if(action.equals("approve"))email.enqueue(p,lines(id));
-                }
-                case "revise"-> {
-                    state(p.status()==REJECTED);p.status(DRAFT);
-                }
+                        case "submit" -> {
+                            state(p.status() == DRAFT);
+                            state(!lines(id).isEmpty());
+
+                            p.status(PENDING_APPROVAL)
+                                    .submittedAt(Instant.now())
+                                    .approvedBy(null)
+                                    .approvedAt(null)
+                                    .rejectionReason(null);
+                        }
+                        case "approve", "reject" -> {
+                            state(p.status() == PENDING_APPROVAL);
+
+                            if (p.createdBy().equals(actor.id())) {
+                                throw ApiException.conflict(
+                                        "SELF_APPROVAL",
+                                        "Creator cannot approve or reject own order"
+                                );
+                            }
+
+                            boolean approved = action.equals("approve");
+                            Instant now = Instant.now();
+
+                            if (!approved) {
+                                text(reason, 500);
+                            }
+
+                            db.add(new PurchaseApprovalEvent()
+                                    .poId(id)
+                                    .actorId(actor.id())
+                                    .decision(approved ? "APPROVED" : "REJECTED")
+                                    .fromStatus(p.status().name())
+                                    .toStatus(approved
+                                            ? "AWAITING_CONFIRMATION"
+                                            : "REJECTED")
+                                    .reason(reason)
+                                    .at(now));
+
+                            p.status(approved ? AWAITING_CONFIRMATION : REJECTED);
+
+                            if (approved) {
+                                p.approvedBy(actor.id())
+                                        .approvedAt(now)
+                                        .rejectionReason(null);
+
+                                email.enqueue(p, lines(id));
+
+                                notifications.purchaseApproved(
+                                        p.createdBy(),
+                                        p.warehouseId(),
+                                        p.id(),
+                                        p.orderNumber(),
+                                        p.version()
+                                );
+                            } else {
+                                p.approvedBy(null)
+                                        .approvedAt(null)
+                                        .rejectionReason(reason);
+                            }
+                        }
+                        case "revise" -> {
+                            state(p.status() == REJECTED);
+
+                            p.status(DRAFT)
+                                    .submittedAt(null)
+                                    .approvedBy(null)
+                                    .approvedAt(null)
+                                    .rejectionReason(null);
+                        }
                 case "mark-in-transit"-> {
                     state(p.status()==CONFIRMED);p.status(IN_TRANSIT);
                 }
                 case "cancel"-> {
-                    if("SENDING".equals(p.emailSendStatus()))throw ApiException.conflict("EMAIL_IN_PROGRESS","Wait for email sending to complete");state(Set.of(DRAFT,PENDING_APPROVAL,AWAITING_CONFIRMATION,CONFIRMED,IN_TRANSIT,REJECTED).contains(p.status()));text(reason,500);p.status(CANCELLED);
+                    if("SENDING".equals(p.emailSendStatus()))throw ApiException.conflict("EMAIL_IN_PROGRESS","Wait for email sending to complete");state(Set.of(DRAFT,PENDING_APPROVAL,AWAITING_CONFIRMATION,CONFIRMED,IN_TRANSIT,REJECTED).contains(p.status()));text(reason,500);p.status(CANCELLED).cancelledAt(Instant.now());
                 }
                 default->throw ApiException.bad("Unknown action");
             }
@@ -212,7 +290,9 @@ public class PurchaseService {
             version(p.version(),r.expectedVersion());state(Set.of(CONFIRMED,IN_TRANSIT,PARTIALLY_RECEIVED).contains(p.status()));inventory.lockWarehouse(p.warehouseId());var receipt=db.add(new Receipt().receiptNumber(number("RC")).poId(id).warehouseId(p.warehouseId()).receivedBy(actor.id()).receivedAt(Instant.now()));var used=new HashSet<Long>();for(var i:items(r.items())) {
                 Long itemId=key(i.purchaseOrderItemId());if(!used.add(itemId))throw ApiException.bad("Duplicate receipt line");var line=db.lock(PurchaseOrderItem.class,itemId);if(!line.poId().equals(id))throw ApiException.missing();var a=nonnegativeQty(i.acceptedQty());var d=nonnegativeQty(i.damagedQty());var product=db.get(Product.class,line.productId());inventory.ensureScale(product,a);inventory.ensureScale(product,d);if(a.add(d).signum()==0)throw ApiException.bad("Empty receipt line");if(a.add(d).add(line.acceptedQty()).add(line.damagedQty()).compareTo(line.quantity())>0)throw ApiException.conflict("OVER_RECEIPT","Receipt exceeds outstanding quantity");line.acceptedQty(line.acceptedQty().add(a)).damagedQty(line.damagedQty().add(d));db.add(new ReceiptItem().receiptId(receipt.id()).poItemId(itemId).productId(line.productId()).acceptedQty(a).damagedQty(d).inspectionNotes(optional(i.inspectionNotes(),1000)));var balance=inventory.balance(p.warehouseId(),line.productId());inventory.change(balance,a,InventoryService.ZERO,d,"PURCHASE_RECEIPT","RECEIPT",receipt.id(),"receipt:"+receipt.id()+":"+itemId);
             }
-            p.status(lines(id).stream().allMatch(l->l.acceptedQty().add(l.damagedQty()).compareTo(l.quantity())==0)?RECEIVED:PARTIALLY_RECEIVED).updatedAt(Instant.now());db.flush();audit.record("RECEIVE","PURCHASE_ORDER",id,p.warehouseId(),p.orderNumber(),null);return m("receipt",receipt(receipt),"purchaseOrder",detail(p),"status",p.status(),"version",p.version());
+            p.status(lines(id).stream().allMatch(l->l.acceptedQty().add(l.damagedQty()).compareTo(l.quantity())==0)?RECEIVED:PARTIALLY_RECEIVED).updatedAt(Instant.now());if (p.status() == RECEIVED) {
+                        p.receivedAt(Instant.now());
+                    }db.flush();audit.record("RECEIVE","PURCHASE_ORDER",id,p.warehouseId(),p.orderNumber(),null);return m("receipt",receipt(receipt),"purchaseOrder",detail(p),"status",p.status(),"version",p.version());
         }
         );
     }

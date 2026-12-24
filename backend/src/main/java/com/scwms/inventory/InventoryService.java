@@ -1,5 +1,5 @@
 package com.scwms.inventory;
-
+import com.scwms.integration.notification.EmployeeNotificationService;
 import com.scwms.inventory.entity.*;
 import com.scwms.catalog.entity.*;
 import com.scwms.warehouse.entity.Warehouse;
@@ -23,10 +23,12 @@ public class InventoryService {
     private final Store db;
     private final Actor actor;
     private final References refs;
-    public InventoryService(Store db,Actor actor,References refs) {
+    private final EmployeeNotificationService notifications;
+    public InventoryService(Store db,Actor actor,References refs ,EmployeeNotificationService notifications) {
         this.db=db;
         this.actor=actor;
         this.refs=refs;
+        this.notifications = notifications;
     }
     // All stock mutations must hold this warehouse row lock first; serializes creation of absent balances.
     public void lockWarehouse(Long w) {
@@ -37,11 +39,33 @@ public class InventoryService {
         return db.first(InventoryBalance.class,"e.warehouseId=:w and e.productId=:p",m("w",w,"p",p)).map(x->db.lock(InventoryBalance.class,x.id())).orElseGet(()->db.add(new InventoryBalance().warehouseId(w).productId(p).usablePhysical(ZERO).reserved(ZERO).damaged(ZERO)));
     }
     public void change(InventoryBalance b,BigDecimal usable,BigDecimal reserved,BigDecimal damaged,String type,String source,Long sourceId,String eventKey) {
+        var previousAvailable =
+                b.usablePhysical().subtract(b.reserved());
         var u=b.usablePhysical().add(usable);
         var r=b.reserved().add(reserved);
         var d=b.damaged().add(damaged);
         StockRules.check(u,r,d);
         b.usablePhysical(u).reserved(r).damaged(d);
+        var currentAvailable = u.subtract(r);
+
+        if (currentAvailable.compareTo(previousAvailable) < 0) {
+
+            var product = db.get(Product.class, b.productId());
+            var threshold = product.lowStockThreshold();
+
+            if (threshold != null
+                    && previousAvailable.compareTo(threshold) > 0
+                    && currentAvailable.compareTo(threshold) <= 0) {
+
+                notifications.lowStock(
+                        b.warehouseId(),
+                        b.productId(),
+                        product.name(),
+                        currentAvailable,
+                        eventKey
+                );
+            }
+        }
         db.add(new StockMovement().balanceId(b.id()).productId(b.productId()).warehouseId(b.warehouseId()).type(type).sourceType(source).sourceId(sourceId).quantity(usable.signum()!=0?usable:reserved.signum()!=0?reserved:damaged).usableAfter(u).usableDelta(usable).reservedDelta(reserved).damagedDelta(damaged).eventKey(eventKey).actorId(actor.id()).at(Instant.now()));
     }
     public void ensureScale(Product p,BigDecimal q) {

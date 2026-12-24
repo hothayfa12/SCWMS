@@ -1,14 +1,26 @@
+
 FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /build
+
+WORKDIR /app
+
 COPY pom.xml .
-RUN mvn -B -DskipTests dependency:go-offline
+RUN mvn -B dependency:go-offline
+
 COPY src ./src
-RUN mvn -B -DskipTests package
+
+RUN mvn -B clean package
 
 FROM eclipse-temurin:21-jre
-RUN groupadd --system scwms && useradd --system --gid scwms --home-dir /app scwms
+
 WORKDIR /app
-COPY --from=build /build/target/backend-1.0.0-SNAPSHOT.jar /app/app.jar
+
+RUN groupadd --system scwms \
+    && useradd --system --gid scwms scwms
+
+COPY --from=build --chown=scwms:scwms /app/target/backend-*.jar app.jar
+
 USER scwms
+
 EXPOSE 8070
-ENTRYPOINT ["java","-jar","/app/app.jar"]
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
