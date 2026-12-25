@@ -29,11 +29,20 @@ INSERT INTO employees (id, full_name, email, password_hash, role, status, phone,
   (6, 'Mona Sales', 'sales@scwms.demo', '$2a$10$VSU6hcZCKWEInlM12sfux.FrrNqIxxfmwQhmJbosVp4bAYRgwpUCm', 'SO', 'ACTIVE', '+970-59-000-0006', 'Sales Officer', TRUE, '2026-06-01 08:00:00.000', '2026-12-15 17:00:00.000', '2026-06-01 08:00:00.000'),
   (7, 'Yousef Former', 'former.employee@scwms.demo', '$2a$10$VSU6hcZCKWEInlM12sfux.FrrNqIxxfmwQhmJbosVp4bAYRgwpUCm', 'SO', 'INACTIVE', '+970-59-000-0007', 'Sales Officer', TRUE, '2026-06-01 08:00:00.000', '2026-08-10 08:00:00.000', '2026-06-01 08:00:00.000');
 
--- employee_warehouses: 3 rows
+-- employee_warehouses: 12 rows
 INSERT INTO employee_warehouses (id, employee_id, warehouse_id, assigned_by, assigned_at) VALUES
-  (1, 4, 1, 1, '2026-06-02 08:00:00.000'),
-  (2, 4, 2, 1, '2026-06-02 08:00:00.000'),
-  (3, 5, 3, 1, '2026-06-02 08:00:00.000');
+  (1, 2, 1, 1, '2026-06-02 08:00:00.000'),
+  (2, 2, 2, 1, '2026-06-02 08:00:00.000'),
+  (3, 2, 3, 1, '2026-06-02 08:00:00.000'),
+  (4, 3, 1, 1, '2026-06-02 08:00:00.000'),
+  (5, 3, 2, 1, '2026-06-02 08:00:00.000'),
+  (6, 3, 3, 1, '2026-06-02 08:00:00.000'),
+  (7, 4, 1, 1, '2026-06-02 08:00:00.000'),
+  (8, 4, 2, 1, '2026-06-02 08:00:00.000'),
+  (9, 5, 3, 1, '2026-06-02 08:00:00.000'),
+  (10, 6, 1, 1, '2026-06-02 08:00:00.000'),
+  (11, 6, 2, 1, '2026-06-02 08:00:00.000'),
+  (12, 6, 3, 1, '2026-06-02 08:00:00.000');
 
 -- products: 21 rows
 INSERT INTO products (id, sku, name, description, category_id, unit_id, sale_price, currency, low_stock_threshold, status, created_by, created_at) VALUES
