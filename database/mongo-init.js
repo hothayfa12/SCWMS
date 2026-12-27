@@ -46,8 +46,8 @@ function ensureCollection(name, schema, extra) {
 }
 
 // 01 user_preferences: one document per employee.
-// The backend upserts employeeId, theme, pageSize and updatedAt, and sets emailNotifications
-// (all false) on insert; notifications by email are not enabled yet.
+// The backend upserts employeeId, theme, pageSize and updatedAt. emailNotifications is all false
+// on insert unless the user turns it on; each flag decides if that alert is e-mailed to them.
 const userPreferences = ensureCollection('user_preferences', {
   bsonType: 'object',
   required: ['employeeId', 'theme', 'pageSize', 'emailNotifications', 'updatedAt'],
@@ -92,7 +92,7 @@ const userPreferences = ensureCollection('user_preferences', {
 });
 userPreferences.createIndex({ employeeId: 1 }, { unique: true, name: 'uq_employee' });
 
-// 02 notifications: in-app alerts, unread while readAt is null, removed after expiresAt
+// 02 notifications: employee e-mail alerts and their send status, removed after expiresAt
 const notifications = ensureCollection('notifications', {
   bsonType: 'object',
   required: ['employeeId', 'type', 'title', 'eventKey', 'createdAt', 'expiresAt'],

@@ -117,11 +117,11 @@ pw_hash = bcrypt.hashpw(DEMO_PASSWORD.encode(), bcrypt.gensalt(10, prefix=b"2a")
 EMP = [
     # id, name, email, role, status, title, warehouses
     (1, "Sara Admin", "admin@scwms.demo", "ADMIN", "ACTIVE", "System Administrator", []),
-    (2, "Lina Procurement", "procurement@scwms.demo", "PO", "ACTIVE", "Procurement Officer", []),
-    (3, "Omar Haddad", "procurement.manager@scwms.demo", "PO", "ACTIVE", "Procurement Manager", []),
+    (2, "Lina Procurement", "procurement@scwms.demo", "PO", "ACTIVE", "Procurement Officer", [1, 2, 3]),
+    (3, "Omar Haddad", "procurement.manager@scwms.demo", "PO", "ACTIVE", "Procurement Manager", [1, 2, 3]),
     (4, "Khaled Warehouse", "warehouse@scwms.demo", "WO", "ACTIVE", "Warehouse Officer", [1, 2]),
     (5, "Rami Store", "warehouse.south@scwms.demo", "WO", "ACTIVE", "Warehouse Officer", [3]),
-    (6, "Mona Sales", "sales@scwms.demo", "SO", "ACTIVE", "Sales Officer", []),
+    (6, "Mona Sales", "sales@scwms.demo", "SO", "ACTIVE", "Sales Officer", [1, 2, 3]),
     (7, "Yousef Former", "former.employee@scwms.demo", "SO", "INACTIVE", "Sales Officer", []),
 ]
 for e in EMP:
