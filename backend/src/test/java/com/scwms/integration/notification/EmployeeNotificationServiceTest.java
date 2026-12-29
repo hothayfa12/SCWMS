@@ -55,7 +55,7 @@ class EmployeeNotificationServiceTest {
 
         tx = new TransactionTemplate(manager);
 
-        service = new EmployeeNotificationService(
+        service = new EmployeeNotificationServiceImpl(
                 db, mongo, gmail, tx, true, true
         );
 
@@ -227,7 +227,7 @@ class EmployeeNotificationServiceTest {
     void doesNotSendWhenNotificationsAreGloballyDisabled() {
 
         var disabledService =
-                new EmployeeNotificationService(
+                new EmployeeNotificationServiceImpl(
                         db, mongo, gmail, tx, true, false
                 );
 
@@ -240,7 +240,7 @@ class EmployeeNotificationServiceTest {
     void doesNotSendWhenGmailIsDisabled() {
 
         var disabledService =
-                new EmployeeNotificationService(
+                new EmployeeNotificationServiceImpl(
                         db, mongo, gmail, tx, false, true
                 );
 

@@ -1,5 +1,7 @@
 ﻿# SCWMS â€” Backend Finalization Report
 
+> **December 28 follow-up:** This report records the verified December 24 baseline. For the subsequent CSV enhancements and service-interface refactoring, see [CSV_AND_SERVICE_ABSTRACTIONS.md](CSV_AND_SERVICE_ABSTRACTIONS.md). Its new tests are not included in the historical passing results below.
+
 **Project:** Enterprise Supply Chain & Warehouse Management System (SCWMS)
 **Component:** Backend
 **Date:** December 24, 2026

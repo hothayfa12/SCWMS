@@ -37,7 +37,7 @@ class SalesServiceTest {
         actor = mock(Actor.class);
         inventory = mock(InventoryService.class);
 
-        service = new SalesService(
+        service = new SalesServiceImpl(
                 db, actor,
                 mock(References.class),
                 mock(AuditService.class),

@@ -1,5 +1,7 @@
 # SCWMS – Database Integration Requirements
 
+> **December 28 follow-up:** The requirements below preserve the historical database integration contract. The current CSV enhancement uses the existing `product_import_jobs` validator and indexes without a database migration; employee email notifications were already implemented in the December 24 baseline. See [CSV_AND_SERVICE_ABSTRACTIONS.md](CSV_AND_SERVICE_ABSTRACTIONS.md).
+
 
 
 - MySQL: 22 → 24 tables.
