@@ -1,0 +1,61 @@
+# ==============================================================================
+# SCWMS — Production Application Stack (Frontend + Backend -> Cloud Databases)
+# ==============================================================================
+# Uses external managed TiDB Cloud (MYSQL_URL) and MongoDB Atlas (MONGO_URI)
+# supplied via a local, uncommitted .env file (copy from .env.example).
+#
+# Local development databases remain isolated in compose.yml (preserved intact).
+#
+# Recommended TLS architecture:
+#   Public HTTPS Proxy (Caddy / Nginx / Cloudflare / Cloud LB)
+#     -> frontend:80 (serves Flutter Web SPA and proxies /api/* to backend:8070)
+#
+# Usage:
+#   docker compose -f compose.prod.yml build
+#   docker compose -f compose.prod.yml up -d
+# ==============================================================================
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: scwms-backend:${APP_VERSION:-1.0.0}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-cloud,prod}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      SESSION_SECURE: ${SESSION_SECURE:-true}
+      SESSION_SAME_SITE: ${SESSION_SAME_SITE:-lax}
+    expose:
+      - "8070"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8070/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 45s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Leave empty for same-origin Nginx /api/ proxy (recommended).
+        # Set to https://api.your-domain.example only for split-origin hosting.
+        API_BASE_URL: ${FRONTEND_API_BASE_URL:-}
+    image: scwms-frontend:${APP_VERSION:-1.0.0}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/index.html >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

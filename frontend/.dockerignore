@@ -1,0 +1,12 @@
+.dart_tool/
+build/
+coverage/
+.metadata
+.idea/
+.vscode/
+.env
+.env.*
+*.log
+*.iml
+test/
+docs/
