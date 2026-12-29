@@ -785,7 +785,36 @@ class _PurchaseOrderDetailsScreenState
     );
   }
 
+  String _formatRate(String raw) {
+    final v = double.tryParse(raw.trim());
+    if (v == null) return raw;
+    if ((v - 1.0).abs() < 1e-9) return '1';
+    var s = v.toStringAsFixed(6);
+    while (s.contains('.') && s.endsWith('0') && s.split('.')[1].length > 4) {
+      s = s.substring(0, s.length - 1);
+    }
+    return s;
+  }
+
+  String? _exchangeRateSummary(PurchaseOrderDetail o) {
+    final seen = <String>{};
+    final parts = <String>[];
+    for (final item in o.items) {
+      if (!item.hasExchangeRateInfo) continue;
+      final currency = item.offerCurrency!.toUpperCase();
+      final rate = _formatRate(item.exchangeRate!);
+      final source = item.exchangeRateSource ?? 'Frankfurter';
+      final key = '$currency:$rate:$source';
+      if (seen.add(key)) {
+        parts.add('1 $currency = $rate USD ($source)');
+      }
+    }
+    if (parts.isEmpty) return null;
+    return parts.join(' · ');
+  }
+
   Widget _buildSummaryCard(PurchaseOrderDetail o, bool showFinancials) {
+    final fxSummary = showFinancials ? _exchangeRateSummary(o) : null;
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -814,6 +843,7 @@ class _PurchaseOrderDetailsScreenState
                   'Total Amount',
                   o.total == null ? '—' : ScwmsFormatters.currency(o.total),
                 ),
+              if (fxSummary != null) _Kv('Exchange Rate', fxSummary),
               _Kv(
                 'Notes',
                 (o.notes == null || o.notes!.isEmpty) ? '—' : o.notes!,
@@ -890,6 +920,8 @@ class _PurchaseOrderDetailsScreenState
   }
 
   Widget _buildItemsCard(PurchaseOrderDetail o, bool showFinancials) {
+    final hasFx =
+        showFinancials && o.items.any((item) => item.hasExchangeRateInfo);
     return SectionCard(
       title: 'Order Line Items',
       child:
@@ -900,7 +932,7 @@ class _PurchaseOrderDetailsScreenState
                 child: DataTable(
                   headingRowHeight: 44,
                   dataRowMinHeight: 50,
-                  dataRowMaxHeight: 56,
+                  dataRowMaxHeight: hasFx ? 64 : 56,
                   horizontalMargin: 16,
                   columnSpacing: 12,
                   headingRowColor: WidgetStateProperty.all(
@@ -913,6 +945,8 @@ class _PurchaseOrderDetailsScreenState
                     const DataColumn(label: Text('Accepted'), numeric: true),
                     const DataColumn(label: Text('Damaged'), numeric: true),
                     const DataColumn(label: Text('Remaining'), numeric: true),
+                    if (hasFx)
+                      const DataColumn(label: Text('Offer & FX Rate')),
                     if (showFinancials) ...[
                       const DataColumn(
                         label: Text('Unit Price (USD)'),
@@ -954,6 +988,34 @@ class _PurchaseOrderDetailsScreenState
                               ),
                             ),
                           ),
+                          if (hasFx)
+                            DataCell(
+                              i.hasExchangeRateInfo
+                                  ? Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${i.offerUnitPrice ?? '—'} ${i.offerCurrency}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        '× ${_formatRate(i.exchangeRate!)} (${i.exchangeRateSource ?? 'FX'})',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: ScwmsColors.textSecondaryOf(
+                                            context,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                  : const Text('—'),
+                            ),
                           if (showFinancials) ...[
                             DataCell(
                               Text(

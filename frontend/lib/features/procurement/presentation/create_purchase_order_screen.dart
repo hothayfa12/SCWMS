@@ -16,13 +16,29 @@ import '../data/purchase_models.dart';
 import '../data/purchase_repository.dart';
 
 class _DraftLine {
-  _DraftLine({this.productId, String qty = '1', String unitPrice = '0.00'})
-    : qtyCtrl = TextEditingController(text: qty),
-      priceCtrl = TextEditingController(text: unitPrice);
+  _DraftLine({
+    this.productId,
+    String qty = '1',
+    String unitPrice = '0.00',
+    this.offerCurrency,
+    this.offerUnitPrice,
+    this.appliedRate,
+    this.appliedRateSource,
+  }) : qtyCtrl = TextEditingController(text: qty),
+       priceCtrl = TextEditingController(text: unitPrice);
 
   String? productId;
+  String? supplierProductId;
+  String? offerCurrency;
+  String? offerUnitPrice;
+  String? appliedRate;
+  String? appliedRateSource;
   final TextEditingController qtyCtrl;
   final TextEditingController priceCtrl;
+
+  void clearOfferLink() {
+    supplierProductId = null;
+  }
 
   void dispose() {
     qtyCtrl.dispose();
@@ -54,10 +70,17 @@ class _CreatePurchaseOrderScreenState
   List<SupplierItem> _suppliers = const [];
   List<WarehouseItem> _warehouses = const [];
   List<ProductItem> _products = const [];
+  List<ProductSupplierOffer> _supplierOffers = const [];
+  final Map<String, ExchangeRateQuote> _fxQuotes = {};
 
   PurchaseOrderDetail? _existingOrder;
   String? _supplierId;
   String? _warehouseId;
+  String _previewCurrency = 'EUR';
+  bool _fxLoading = false;
+  String? _fxError;
+  int _fxFetchSeq = 0;
+
   final List<_DraftLine> _lines = [_DraftLine()];
   bool _loading = true;
   bool _submitting = false;
@@ -66,6 +89,198 @@ class _CreatePurchaseOrderScreenState
   String? _error;
 
   bool get _isEditMode => widget.orderId != null && widget.orderId!.isNotEmpty;
+
+  String _formatRate(String raw) {
+    final v = double.tryParse(raw.trim());
+    if (v == null) return raw;
+    if ((v - 1.0).abs() < 1e-9) return '1';
+    var s = v.toStringAsFixed(6);
+    while (s.contains('.') && s.endsWith('0') && s.split('.')[1].length > 4) {
+      s = s.substring(0, s.length - 1);
+    }
+    return s;
+  }
+
+  List<String> get _availablePreviewCurrencies {
+    final set = <String>{'EUR', 'ILS', 'GBP', 'USD'};
+    for (final offer in _supplierOffers) {
+      final c = offer.currency.trim().toUpperCase();
+      if (c.isNotEmpty) set.add(c);
+    }
+    return set.toList();
+  }
+
+  ProductSupplierOffer? _offerForProduct(String? productId) {
+    if (productId == null || productId.isEmpty) return null;
+    for (final offer in _supplierOffers) {
+      if (offer.productId == productId) return offer;
+    }
+    return null;
+  }
+
+  Future<void> _loadSupplierOffersAndRates(
+    String? supplierId, {
+    required bool applyToLines,
+  }) async {
+    final seq = ++_fxFetchSeq;
+    if (supplierId == null || supplierId.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _supplierOffers = const [];
+          _fxLoading = false;
+          _fxError = null;
+        });
+      }
+      return;
+    }
+
+    if (mounted) {
+      setState(() {
+        _fxLoading = true;
+        _fxError = null;
+      });
+    }
+
+    List<ProductSupplierOffer> offers = const [];
+    try {
+      offers = await ref
+          .read(supplierRepositoryProvider)
+          .listSupplierOffers(supplierId);
+    } on ApiFailure {
+      offers = const [];
+    }
+    if (!mounted || seq != _fxFetchSeq) return;
+
+    // Pick primary preview currency from supplier offers (prefer non-USD if present).
+    final offerCurrencies = <String>{};
+    for (final o in offers) {
+      final c = o.currency.trim().toUpperCase();
+      if (c.isNotEmpty) offerCurrencies.add(c);
+    }
+    String nextPreview = _previewCurrency;
+    if (offerCurrencies.isNotEmpty) {
+      nextPreview = offerCurrencies.firstWhere(
+        (c) => c != 'USD',
+        orElse: () => offerCurrencies.first,
+      );
+    }
+
+    final currenciesToFetch = <String>{...offerCurrencies, nextPreview};
+    final purchaseRepo = ref.read(purchaseRepositoryProvider);
+    String? fxError;
+
+    for (final currency in currenciesToFetch) {
+      try {
+        final quote = await purchaseRepo.getExchangeRate(
+          base: currency,
+          quote: 'USD',
+        );
+        if (!mounted || seq != _fxFetchSeq) return;
+        _fxQuotes[currency] = quote;
+      } on ApiFailure catch (e) {
+        if (!mounted || seq != _fxFetchSeq) return;
+        fxError ??= e.message;
+      }
+    }
+
+    if (!mounted || seq != _fxFetchSeq) return;
+    setState(() {
+      _supplierOffers = offers;
+      _previewCurrency = nextPreview;
+      _fxLoading = false;
+      _fxError = fxError;
+      if (applyToLines) {
+        for (final line in _lines) {
+          _applyOfferToLine(line, preserveManualIfNoOffer: false);
+        }
+      }
+    });
+  }
+
+  Future<void> _fetchSinglePreviewRate(
+    String currency, {
+    bool forceRefresh = false,
+  }) async {
+    final code = currency.trim().toUpperCase();
+    final seq = ++_fxFetchSeq;
+    setState(() {
+      _previewCurrency = code;
+      _fxLoading = true;
+      _fxError = null;
+    });
+    if (!forceRefresh && _fxQuotes.containsKey(code)) {
+      setState(() => _fxLoading = false);
+      return;
+    }
+    try {
+      final quote = await ref
+          .read(purchaseRepositoryProvider)
+          .getExchangeRate(base: code, quote: 'USD');
+      if (!mounted || seq != _fxFetchSeq) return;
+      setState(() {
+        _fxQuotes[code] = quote;
+        _fxLoading = false;
+        _fxError = null;
+        // Recompute any offer-linked line using this currency.
+        for (final line in _lines) {
+          if (line.supplierProductId != null &&
+              line.offerCurrency?.toUpperCase() == code) {
+            _applyOfferToLine(line, preserveManualIfNoOffer: true);
+          }
+        }
+      });
+    } on ApiFailure catch (e) {
+      if (!mounted || seq != _fxFetchSeq) return;
+      setState(() {
+        _fxLoading = false;
+        _fxError = e.message;
+      });
+    }
+  }
+
+  void _applyOfferToLine(
+    _DraftLine line, {
+    required bool preserveManualIfNoOffer,
+  }) {
+    final offer = _offerForProduct(line.productId);
+    if (offer == null) {
+      line.supplierProductId = null;
+      line.offerCurrency = null;
+      line.offerUnitPrice = null;
+      line.appliedRate = null;
+      line.appliedRateSource = null;
+      if (!preserveManualIfNoOffer && line.productId != null) {
+        final prod = _products.where((p) => p.id == line.productId).firstOrNull;
+        if (prod != null) {
+          line.priceCtrl.text = prod.salePrice;
+        }
+      }
+      return;
+    }
+
+    final currency = offer.currency.trim().toUpperCase();
+    final quote = _fxQuotes[currency];
+    line.offerCurrency = currency;
+    line.offerUnitPrice = offer.unitPrice;
+    if (quote != null && quote.rateValue > 0) {
+      final offerPrice = double.tryParse(offer.unitPrice) ?? 0;
+      final usdPrice = offerPrice * quote.rateValue;
+      line.supplierProductId = offer.id;
+      line.appliedRate = quote.rate;
+      line.appliedRateSource = quote.source;
+      line.priceCtrl.text = usdPrice.toStringAsFixed(4);
+    } else if (currency == 'USD') {
+      line.supplierProductId = offer.id;
+      line.appliedRate = '1';
+      line.appliedRateSource = 'IDENTITY';
+      line.priceCtrl.text = offer.unitPrice;
+    } else {
+      // FX unavailable: do not block user; allow manual USD pricing.
+      line.supplierProductId = null;
+      line.appliedRate = null;
+      line.appliedRateSource = null;
+    }
+  }
 
   @override
   void initState() {
@@ -209,6 +424,10 @@ class _CreatePurchaseOrderScreenState
                   productId: item.productId,
                   qty: item.orderedQty,
                   unitPrice: item.unitPrice ?? '0.00',
+                  offerCurrency: item.offerCurrency,
+                  offerUnitPrice: item.offerUnitPrice,
+                  appliedRate: item.exchangeRate,
+                  appliedRateSource: item.exchangeRateSource,
                 ),
             ]);
           } else {
@@ -229,6 +448,10 @@ class _CreatePurchaseOrderScreenState
         }
         _loading = false;
       });
+      await _loadSupplierOffersAndRates(
+        _supplierId,
+        applyToLines: !_isEditMode,
+      );
     } on ApiFailure catch (e) {
       if (mounted) {
         setState(() {
@@ -291,6 +514,7 @@ class _CreatePurchaseOrderScreenState
           productId: l.productId!,
           quantity: l.qtyCtrl.text.trim(),
           unitPrice: l.priceCtrl.text.trim(),
+          supplierProductId: l.supplierProductId,
         ),
       );
     }
@@ -578,7 +802,13 @@ class _CreatePurchaseOrderScreenState
                                     ),
                                   ),
                               ],
-                              onChanged: (v) => setState(() => _supplierId = v),
+                              onChanged: (v) {
+                                setState(() => _supplierId = v);
+                                _loadSupplierOffersAndRates(
+                                  v,
+                                  applyToLines: true,
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -669,6 +899,8 @@ class _CreatePurchaseOrderScreenState
                     ],
                   ),
                   const SizedBox(height: 16),
+                  _buildExchangeRatePanel(),
+                  const SizedBox(height: 16),
                   const Text(
                     'Notes',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -720,12 +952,15 @@ class _CreatePurchaseOrderScreenState
                                       (p) => !used.contains(p.id),
                                       orElse: () => _products.first,
                                     );
-                                    _lines.add(
-                                      _DraftLine(
-                                        productId: nextProduct.id,
-                                        unitPrice: nextProduct.salePrice,
-                                      ),
+                                    final nextLine = _DraftLine(
+                                      productId: nextProduct.id,
+                                      unitPrice: nextProduct.salePrice,
                                     );
+                                    _applyOfferToLine(
+                                      nextLine,
+                                      preserveManualIfNoOffer: true,
+                                    );
+                                    _lines.add(nextLine);
                                   });
                                 },
                         icon: const Icon(Icons.add, size: 16),
@@ -776,6 +1011,7 @@ class _CreatePurchaseOrderScreenState
                                   _buildRemoveButton(i),
                                 ],
                               ),
+                            _buildLineOfferInfo(i),
                           ],
                         ],
                       );
@@ -847,9 +1083,224 @@ class _CreatePurchaseOrderScreenState
       onChanged: (v) {
         setState(() {
           _lines[i].productId = v;
+          _applyOfferToLine(_lines[i], preserveManualIfNoOffer: false);
         });
       },
     );
+  }
+
+  Widget _buildExchangeRatePanel() {
+    final quote = _fxQuotes[_previewCurrency];
+    final currencies = _availablePreviewCurrencies;
+    final selectedValue =
+        currencies.contains(_previewCurrency)
+            ? _previewCurrency
+            : currencies.first;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: ScwmsColors.tableHeaderOf(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: ScwmsColors.borderOf(context)),
+      ),
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Icon(
+                Icons.currency_exchange,
+                size: 18,
+                color: ScwmsColors.primary,
+              ),
+              Text(
+                'Live Exchange Rate',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: ScwmsColors.textPrimaryOf(context),
+                ),
+              ),
+              SizedBox(
+                width: 96,
+                height: 36,
+                child: DropdownButtonFormField<String>(
+                  value: selectedValue,
+                  isDense: true,
+                  decoration: const InputDecoration(
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                  ),
+                  items: [
+                    for (final c in currencies)
+                      DropdownMenuItem(value: c, child: Text(c)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) _fetchSinglePreviewRate(v);
+                  },
+                ),
+              ),
+              if (_fxLoading) ...[
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                Text(
+                  'Fetching live rate...',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: ScwmsColors.textSecondaryOf(context),
+                  ),
+                ),
+              ] else if (quote != null) ...[
+                Text(
+                  '1 ${quote.base} = ${_formatRate(quote.rate)} ${quote.quote}',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: ScwmsColors.textPrimaryOf(context),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ScwmsColors.infoBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    quote.date.isNotEmpty
+                        ? '${quote.source} · ${quote.date}'
+                        : quote.source,
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: ScwmsColors.infoFg,
+                    ),
+                  ),
+                ),
+              ] else if (_fxError != null) ...[
+                Text(
+                  'Exchange rate unavailable: $_fxError',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                    color: ScwmsColors.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          TextButton.icon(
+            onPressed:
+                _fxLoading
+                    ? null
+                    : () => _fetchSinglePreviewRate(
+                      selectedValue,
+                      forceRefresh: true,
+                    ),
+            icon: const Icon(Icons.refresh, size: 15),
+            label: const Text('Refresh Rate'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLineOfferInfo(int i) {
+    final line = _lines[i];
+    final offer = _offerForProduct(line.productId);
+    final isLinked =
+        line.supplierProductId != null && line.supplierProductId!.isNotEmpty;
+
+    if (isLinked && line.offerCurrency != null && line.offerUnitPrice != null) {
+      final rateStr =
+          line.appliedRate != null ? _formatRate(line.appliedRate!) : '1';
+      final sourceStr = line.appliedRateSource ?? 'Frankfurter';
+      return Padding(
+        padding: const EdgeInsets.only(top: 6, left: 4),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Icon(Icons.link, size: 14, color: ScwmsColors.primary),
+            Text(
+              'Supplier offer: ${line.offerUnitPrice} ${line.offerCurrency} × $rateStr ($sourceStr) → ${ScwmsFormatters.currency(line.priceCtrl.text)} USD',
+              style: TextStyle(
+                fontSize: 12,
+                color: ScwmsColors.textSecondaryOf(context),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!isLinked &&
+        line.offerCurrency != null &&
+        line.appliedRate != null &&
+        _isEditMode) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6, left: 4),
+        child: Text(
+          'Saved rate: ${line.offerUnitPrice ?? ''} ${line.offerCurrency} × ${_formatRate(line.appliedRate!)} (${line.appliedRateSource ?? 'FX'})',
+          style: TextStyle(
+            fontSize: 12,
+            color: ScwmsColors.textSecondaryOf(context),
+          ),
+        ),
+      );
+    }
+
+    if (offer != null && !isLinked) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 6, left: 4),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Manual USD price (supplier offer available: ${offer.unitPrice} ${offer.currency})',
+              style: TextStyle(
+                fontSize: 12,
+                color: ScwmsColors.textSecondaryOf(context),
+              ),
+            ),
+            InkWell(
+              onTap: () {
+                setState(() {
+                  _applyOfferToLine(line, preserveManualIfNoOffer: true);
+                });
+              },
+              child: const Text(
+                'Use supplier offer',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: ScwmsColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
   }
 
   Widget _buildQtyField(int i) {
@@ -871,7 +1322,9 @@ class _CreatePurchaseOrderScreenState
       controller: _lines[i].priceCtrl,
       decoration: const InputDecoration(labelText: 'Unit Price (USD)'),
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      onChanged: (_) => setState(() {}),
+      onChanged: (_) => setState(() {
+        _lines[i].clearOfferLink();
+      }),
       validator: (v) {
         final d = double.tryParse((v ?? '').trim());
         if (d == null || d < 0) return '>= 0';

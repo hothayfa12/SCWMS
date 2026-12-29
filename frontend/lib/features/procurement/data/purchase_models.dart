@@ -1,3 +1,31 @@
+class ExchangeRateQuote {
+  const ExchangeRateQuote({
+    required this.base,
+    required this.quote,
+    required this.rate,
+    required this.date,
+    required this.source,
+  });
+
+  final String base;
+  final String quote;
+  final String rate;
+  final String date;
+  final String source;
+
+  double get rateValue => double.tryParse(rate) ?? 0;
+
+  factory ExchangeRateQuote.fromJson(Map<String, dynamic> json) {
+    return ExchangeRateQuote(
+      base: (json['base'] ?? '').toString().toUpperCase(),
+      quote: (json['quote'] ?? 'USD').toString().toUpperCase(),
+      rate: (json['rate'] ?? '0').toString(),
+      date: (json['date'] ?? '').toString(),
+      source: (json['source'] ?? 'Frankfurter').toString(),
+    );
+  }
+}
+
 class PurchaseOrderLine {
   const PurchaseOrderLine({
     required this.id,
@@ -7,6 +35,11 @@ class PurchaseOrderLine {
     required this.orderedQty,
     this.unitPrice,
     this.lineTotal,
+    this.offerCurrency,
+    this.offerUnitPrice,
+    this.exchangeRate,
+    this.exchangeRateAt,
+    this.exchangeRateSource,
     required this.acceptedQty,
     required this.damagedQty,
     required this.remainingQty,
@@ -19,9 +52,20 @@ class PurchaseOrderLine {
   final String orderedQty;
   final String? unitPrice; // null for WO (financial masking)
   final String? lineTotal; // null for WO
+  final String? offerCurrency; // null for WO or manual USD pricing
+  final String? offerUnitPrice; // null for WO or manual USD pricing
+  final String? exchangeRate; // null for WO or manual USD pricing
+  final String? exchangeRateAt;
+  final String? exchangeRateSource;
   final String acceptedQty;
   final String damagedQty;
   final String remainingQty;
+
+  bool get hasExchangeRateInfo =>
+      offerCurrency != null &&
+      offerCurrency!.isNotEmpty &&
+      exchangeRate != null &&
+      exchangeRate!.isNotEmpty;
 
   factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) {
     final prod = json['product'];
@@ -37,6 +81,11 @@ class PurchaseOrderLine {
       orderedQty: (json['orderedQty'] ?? json['quantity'] ?? '0').toString(),
       unitPrice: json['unitPrice']?.toString(),
       lineTotal: json['lineTotal']?.toString(),
+      offerCurrency: json['offerCurrency']?.toString(),
+      offerUnitPrice: json['offerUnitPrice']?.toString(),
+      exchangeRate: json['exchangeRate']?.toString(),
+      exchangeRateAt: json['exchangeRateAt']?.toString(),
+      exchangeRateSource: json['exchangeRateSource']?.toString(),
       acceptedQty: (json['acceptedQty'] ?? '0').toString(),
       damagedQty: (json['damagedQty'] ?? '0').toString(),
       remainingQty:
@@ -210,18 +259,27 @@ class CreatePurchaseLineInput {
   const CreatePurchaseLineInput({
     required this.productId,
     required this.quantity,
-    required this.unitPrice,
+    this.unitPrice,
+    this.supplierProductId,
   });
 
   final String productId;
   final String quantity;
-  final String unitPrice;
+  final String? unitPrice;
+  final String? supplierProductId;
 
-  Map<String, dynamic> toJson() => {
-    'productId': productId,
-    'quantity': quantity.trim(),
-    'unitPrice': unitPrice.trim(),
-  };
+  Map<String, dynamic> toJson() {
+    final hasOffer =
+        supplierProductId != null && supplierProductId!.trim().isNotEmpty;
+    return {
+      'productId': productId,
+      'quantity': quantity.trim(),
+      if (hasOffer)
+        'supplierProductId': supplierProductId!.trim()
+      else if (unitPrice != null && unitPrice!.trim().isNotEmpty)
+        'unitPrice': unitPrice!.trim(),
+    };
+  }
 }
 
 class ReceiptLineInput {
