@@ -35,7 +35,7 @@ class IdempotencyServiceTest {
         actor = mock(Actor.class);
         json = new ObjectMapper();
 
-        service = new IdempotencyService(jdbc, json, actor);
+        service = new IdempotencyServiceImpl(jdbc, json, actor);
 
         when(actor.id()).thenReturn(1L);
     }

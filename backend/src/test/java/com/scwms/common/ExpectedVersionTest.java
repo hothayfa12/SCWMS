@@ -3,14 +3,18 @@ package com.scwms.common;
 
 import com.scwms.audit.AuditService;
 import com.scwms.catalog.CatalogService;
+import com.scwms.catalog.CatalogServiceImpl;
 import com.scwms.catalog.dto.CatalogRequests.ProductWrite;
 import com.scwms.catalog.entity.Product;
 import com.scwms.customer.CustomerService;
+import com.scwms.customer.CustomerServiceImpl;
 import com.scwms.customer.entity.Customer;
 import com.scwms.supplier.SupplierService;
+import com.scwms.supplier.SupplierServiceImpl;
 import com.scwms.supplier.dto.SupplierRequests;
 import com.scwms.supplier.entity.Supplier;
 import com.scwms.warehouse.WarehouseService;
+import com.scwms.warehouse.WarehouseServiceImpl;
 import com.scwms.warehouse.entity.Warehouse;
 import com.scwms.common.persistence.Store;
 import com.scwms.security.Actor;
@@ -38,19 +42,19 @@ class ExpectedVersionTest {
         var refs = mock(References.class);
         var audit = mock(AuditService.class);
 
-        catalog = new CatalogService(
+        catalog = new CatalogServiceImpl(
                 db, actor, refs, audit
         );
 
-        suppliers = new SupplierService(
+        suppliers = new SupplierServiceImpl(
                 db, actor, refs, audit
         );
 
-        customers = new CustomerService(
+        customers = new CustomerServiceImpl(
                 db, actor, audit
         );
 
-        warehouses = new WarehouseService(
+        warehouses = new WarehouseServiceImpl(
                 db, actor, audit
         );
 

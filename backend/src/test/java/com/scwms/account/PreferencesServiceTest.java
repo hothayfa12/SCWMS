@@ -27,7 +27,7 @@ class PreferencesServiceTest {
 
         when(actor.id()).thenReturn(1L);
 
-        service = new PreferencesService(mongo, actor);
+        service = new PreferencesServiceImpl(mongo, actor);
     }
 
     @Test

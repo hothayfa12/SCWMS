@@ -37,7 +37,7 @@ class InventoryServiceTest {
         actor = mock(Actor.class);
         notifications = mock(EmployeeNotificationService.class);
 
-        service = new InventoryService(
+        service = new InventoryServiceImpl(
                 db, actor, mock(References.class), notifications
         );
 

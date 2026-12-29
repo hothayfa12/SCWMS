@@ -1,5 +1,7 @@
 # Database integration candidate
 
+> **December 28 follow-up:** This is the historical integration design. Employee email notifications were implemented in the December 24 baseline; the later CSV refactoring adds persistence to the existing `product_import_jobs` collection. See [CSV_AND_SERVICE_ABSTRACTIONS.md](CSV_AND_SERVICE_ABSTRACTIONS.md).
+
 Base: uploaded backend.zip. Database reference: hothayfa12/SCWMS commit 2be63361c1ced55614d303efe8aea5819b9d76d9. This is a source candidate, not a tested release. Do not run against the unchanged cloud schema. No cloud database or GitHub changes were made.
 
 ## Decisions

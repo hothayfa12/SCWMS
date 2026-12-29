@@ -25,7 +25,7 @@ class ActorTest {
     @BeforeEach
     void setUp() {
         db = mock(Store.class);
-        actor = new Actor(db);
+        actor = new ActorImpl(db);
         SecurityContextHolder.clearContext();
     }
 

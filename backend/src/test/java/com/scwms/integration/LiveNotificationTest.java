@@ -3,6 +3,7 @@ package com.scwms.integration;
 
 import com.scwms.integration.email.GmailGateway;
 import com.scwms.integration.notification.EmployeeNotificationService;
+import com.scwms.integration.notification.EmployeeNotificationServiceImpl;
 import com.scwms.account.PreferencesService;
 import com.scwms.common.persistence.Store;
 
@@ -126,7 +127,7 @@ class LiveNotificationTest {
                     saved.get("emailNotifications")
             );
 
-            var service = new EmployeeNotificationService(
+            var service = new EmployeeNotificationServiceImpl(
                     db, mongo, gmail, tx, true, true
             );
 

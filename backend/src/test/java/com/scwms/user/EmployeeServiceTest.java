@@ -37,7 +37,7 @@ class EmployeeServiceTest {
         var encoder = mock(PasswordEncoder.class);
         var audit = mock(AuditService.class);
 
-        service = new EmployeeService(
+        service = new EmployeeServiceImpl(
                 db, actor, encoder, audit
         );
 
