@@ -27,7 +27,7 @@ const List<_NavItem> _allNavItems = [
   _NavItem(
     label: 'Dashboard',
     path: '/dashboard',
-    icon: Icons.dashboard_outlined,
+    icon: Icons.home_outlined,
     section: 'OVERVIEW',
   ),
   _NavItem(

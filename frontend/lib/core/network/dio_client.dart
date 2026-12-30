@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
@@ -209,6 +211,36 @@ class ScwmsApiClient {
         ),
       );
       return response.data ?? '';
+    } on DioException catch (e) {
+      throw _mapAndNotify(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required String fieldName,
+    required String filename,
+    required Uint8List bytes,
+    String mimeType = 'text/csv',
+  }) async {
+    final csrf = await _ensureCsrf();
+    final formData = FormData.fromMap({
+      fieldName: MultipartFile.fromBytes(
+        bytes,
+        filename: filename,
+        contentType: DioMediaType.parse(mimeType),
+      ),
+    });
+    try {
+      final response = await _dio.post<dynamic>(
+        path,
+        data: formData,
+        options: Options(
+          contentType: Headers.multipartFormDataContentType,
+          headers: {csrf.headerName: csrf.token},
+        ),
+      );
+      return _asMap(response.data);
     } on DioException catch (e) {
       throw _mapAndNotify(e);
     }

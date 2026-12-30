@@ -13,6 +13,7 @@ import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../data/catalog_models.dart';
 import '../data/catalog_repository.dart';
+import 'product_csv_import_dialog.dart';
 import 'product_dialogs.dart';
 
 /// S03 — Products List (with Products, Categories, and Units management tabs).
@@ -129,7 +130,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             spacing: 16,
             runSpacing: 12,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -137,42 +138,59 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                       letterSpacing: -0.4,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     'Manage product catalog, categories, and units of measure',
                     style: TextStyle(
                       fontSize: 14,
-                      color: ScwmsColors.textSecondary,
+                      color: ScwmsColors.textSecondaryOf(context),
                     ),
                   ),
                 ],
               ),
               if (canManage)
-                ElevatedButton(
-                  onPressed: () async {
-                    bool changed = false;
-                    if (_tab == 0) {
-                      changed = await ProductFormDialog.show(
-                        context,
-                        categories: _categories,
-                        units: _units,
-                      );
-                    } else if (_tab == 1) {
-                      changed = await CategoryFormDialog.show(context);
-                    } else {
-                      changed = await UnitFormDialog.show(context);
-                    }
-                    if (changed) await _loadAll();
-                  },
-                  child: Text(
-                    _tab == 0
-                        ? '+ Add Product'
-                        : (_tab == 1 ? '+ Add Category' : '+ Add Unit'),
-                  ),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    if (_tab == 0)
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final imported = await ProductCsvImportDialog.show(
+                            context,
+                          );
+                          if (imported) await _loadAll();
+                        },
+                        icon: const Icon(Icons.upload_file_outlined, size: 17),
+                        label: const Text('Import CSV'),
+                      ),
+                    ElevatedButton(
+                      onPressed: () async {
+                        bool changed = false;
+                        if (_tab == 0) {
+                          changed = await ProductFormDialog.show(
+                            context,
+                            categories: _categories,
+                            units: _units,
+                          );
+                        } else if (_tab == 1) {
+                          changed = await CategoryFormDialog.show(context);
+                        } else {
+                          changed = await UnitFormDialog.show(context);
+                        }
+                        if (changed) await _loadAll();
+                      },
+                      child: Text(
+                        _tab == 0
+                            ? '+ Add Product'
+                            : (_tab == 1 ? '+ Add Category' : '+ Add Unit'),
+                      ),
+                    ),
+                  ],
                 ),
             ],
           ),

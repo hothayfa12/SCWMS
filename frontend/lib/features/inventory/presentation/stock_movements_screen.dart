@@ -26,6 +26,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
   final _refCtrl = TextEditingController();
   String _warehouseId = '';
   String _type = '';
+  String _sort = '';
   int _page = 0;
   bool _loading = true;
   ApiFailure? _error;
@@ -62,6 +63,7 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
               warehouseId: _warehouseId,
               type: _type,
               reference: _refCtrl.text,
+              sort: _sort.isEmpty ? null : _sort,
             ),
         ref.read(warehouseRepositoryProvider).listWarehouses(size: 100),
       ]);
@@ -111,19 +113,22 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'Stock Movements',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w700,
-              color: ScwmsColors.textPrimary,
+              color: ScwmsColors.textPrimaryOf(context),
               letterSpacing: -0.4,
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Documented audit trail of all inventory balance changes (read-only)',
-            style: TextStyle(fontSize: 14, color: ScwmsColors.textSecondary),
+            style: TextStyle(
+              fontSize: 14,
+              color: ScwmsColors.textSecondaryOf(context),
+            ),
           ),
           const SizedBox(height: 20),
           if (_error != null) ...[
@@ -228,11 +233,44 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 175,
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          value: _sort,
+                          decoration: const InputDecoration(labelText: 'Sort'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text('Newest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'at,asc',
+                              child: Text('Oldest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'type,asc',
+                              child: Text('Type (A-Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'type,desc',
+                              child: Text('Type (Z-A)'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _sort = v ?? '';
+                              _page = 0;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
                       Text(
                         '${_data?.totalElements ?? items.length} ${(_data?.totalElements ?? items.length) == 1 ? 'movement' : 'movements'}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: ScwmsColors.textSecondary,
+                          color: ScwmsColors.textSecondaryOf(context),
                         ),
                       ),
                     ],
@@ -274,8 +312,8 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                               DataCell(
                                 Text(
                                   ScwmsFormatters.dateTime(m.timestamp),
-                                  style: const TextStyle(
-                                    color: ScwmsColors.textSecondary,
+                                  style: TextStyle(
+                                    color: ScwmsColors.textSecondaryOf(context),
                                   ),
                                 ),
                               ),
@@ -296,10 +334,16 @@ class _StockMovementsScreenState extends ConsumerState<StockMovementsScreen> {
                                     fontWeight: FontWeight.w700,
                                     color:
                                         m.quantity.startsWith('+')
-                                            ? ScwmsColors.success
+                                            ? (ScwmsColors.isDark(context)
+                                                ? const Color(0xFF4ADE80)
+                                                : ScwmsColors.success)
                                             : (m.quantity.startsWith('-')
-                                                ? ScwmsColors.textPrimary
-                                                : ScwmsColors.textSecondary),
+                                                ? ScwmsColors.errorTextOf(
+                                                  context,
+                                                )
+                                                : ScwmsColors.textPrimaryOf(
+                                                  context,
+                                                )),
                                   ),
                                 ),
                               ),

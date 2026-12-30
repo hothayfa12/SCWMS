@@ -24,6 +24,7 @@ class SuppliersScreen extends ConsumerStatefulWidget {
 class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
   final _searchCtrl = TextEditingController();
   String _status = '';
+  String _sort = '';
   int _page = 0;
   bool _loading = true;
   ApiFailure? _error;
@@ -56,6 +57,7 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
             size: pageSize,
             q: _searchCtrl.text,
             status: _status,
+            sort: _sort.isEmpty ? null : _sort,
           );
       if (mounted) {
         setState(() {
@@ -94,7 +96,7 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
             spacing: 16,
             runSpacing: 12,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -102,16 +104,16 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                       letterSpacing: -0.4,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     'Manage vendor directory, contacts, and supplied products',
                     style: TextStyle(
                       fontSize: 14,
-                      color: ScwmsColors.textSecondary,
+                      color: ScwmsColors.textSecondaryOf(context),
                     ),
                   ),
                 ],
@@ -192,11 +194,48 @@ class _SuppliersScreenState extends ConsumerState<SuppliersScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 175,
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          value: _sort,
+                          decoration: const InputDecoration(labelText: 'Sort'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text('Newest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'name,asc',
+                              child: Text('Name (A-Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'name,desc',
+                              child: Text('Name (Z-A)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'status,asc',
+                              child: Text('Status (A-Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'createdAt,asc',
+                              child: Text('Oldest First'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _sort = v ?? '';
+                              _page = 0;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
                       Text(
                         '${_data?.totalElements ?? items.length} suppliers',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: ScwmsColors.textSecondary,
+                          color: ScwmsColors.textSecondaryOf(context),
                         ),
                       ),
                     ],

@@ -29,6 +29,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
   final _searchCtrl = TextEditingController();
   String _warehouseId = '';
   String _status = '';
+  String _sort = '';
   int _page = 0;
   bool _loading = true;
   ApiFailure? _error;
@@ -65,6 +66,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
           q: _searchCtrl.text,
           warehouseId: _warehouseId,
           status: _status,
+          sort: _sort.isEmpty ? null : _sort,
         ),
         wRepo.listWarehouses(size: 100),
       ]);
@@ -102,7 +104,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
             spacing: 16,
             runSpacing: 12,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -110,16 +112,16 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.w700,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                       letterSpacing: -0.4,
                     ),
                   ),
-                  SizedBox(height: 4),
+                  const SizedBox(height: 4),
                   Text(
                     'Create, track, and manage supplier purchase orders',
                     style: TextStyle(
                       fontSize: 14,
-                      color: ScwmsColors.textSecondary,
+                      color: ScwmsColors.textSecondaryOf(context),
                     ),
                   ),
                 ],
@@ -250,11 +252,56 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 200,
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          value: _sort,
+                          decoration: const InputDecoration(labelText: 'Sort'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text('Newest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'orderNumber,asc',
+                              child: Text('PO # (A-Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'orderNumber,desc',
+                              child: Text('PO # (Z-A)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'orderDate,desc',
+                              child: Text('Order Date (Newest)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'orderDate,asc',
+                              child: Text('Order Date (Oldest)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'expectedArrival,asc',
+                              child: Text('ETA (Earliest)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'status,asc',
+                              child: Text('Status (A-Z)'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _sort = v ?? '';
+                              _page = 0;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
                       Text(
                         '${_data?.totalElements ?? items.length} orders',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: ScwmsColors.textSecondary,
+                          color: ScwmsColors.textSecondaryOf(context),
                         ),
                       ),
                     ],

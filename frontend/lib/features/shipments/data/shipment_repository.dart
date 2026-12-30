@@ -163,6 +163,7 @@ abstract class ShipmentRepository {
     String? status,
     String? warehouseId,
     String? orderId,
+    String? sort,
   });
 
   Future<ShipmentDetail> getShipment(String id);
@@ -199,6 +200,7 @@ class RemoteShipmentRepository implements ShipmentRepository {
     String? status,
     String? warehouseId,
     String? orderId,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/shipments',
@@ -210,6 +212,7 @@ class RemoteShipmentRepository implements ShipmentRepository {
         if (warehouseId != null && warehouseId.isNotEmpty)
           'warehouseId': warehouseId,
         if (orderId != null && orderId.isNotEmpty) 'orderId': orderId,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, ShipmentDetail.fromJson);
@@ -322,6 +325,7 @@ class FixtureShipmentRepository implements ShipmentRepository {
     String? status,
     String? warehouseId,
     String? orderId,
+    String? sort,
   }) async {
     final query = (q ?? '').trim().toLowerCase();
     final filtered =

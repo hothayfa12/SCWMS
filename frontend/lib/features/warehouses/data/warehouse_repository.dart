@@ -82,6 +82,7 @@ abstract class WarehouseRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   });
 
   Future<WarehouseItem> getWarehouse(String id);
@@ -119,6 +120,7 @@ class RemoteWarehouseRepository implements WarehouseRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/warehouses',
@@ -127,6 +129,7 @@ class RemoteWarehouseRepository implements WarehouseRepository {
         'size': size,
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         if (status != null && status.isNotEmpty) 'status': status,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, WarehouseItem.fromJson);
@@ -295,6 +298,7 @@ class FixtureWarehouseRepository implements WarehouseRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   }) async {
     var list = List<WarehouseItem>.from(_warehouses);
     if (q != null && q.trim().isNotEmpty) {
@@ -311,6 +315,17 @@ class FixtureWarehouseRepository implements WarehouseRepository {
     }
     if (status != null && status.isNotEmpty) {
       list = list.where((w) => w.status == status).toList();
+    }
+    if (sort == 'name,asc') {
+      list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    } else if (sort == 'name,desc') {
+      list.sort((a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()));
+    } else if (sort == 'code,asc') {
+      list.sort((a, b) => a.code.toLowerCase().compareTo(b.code.toLowerCase()));
+    } else if (sort == 'code,desc') {
+      list.sort((a, b) => b.code.toLowerCase().compareTo(a.code.toLowerCase()));
+    } else if (sort == 'status,asc') {
+      list.sort((a, b) => a.status.compareTo(b.status));
     }
     return PaginatedResult(
       items: list,
