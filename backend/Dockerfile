@@ -14,7 +14,10 @@ FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
-RUN groupadd --system scwms \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system scwms \
     && useradd --system --gid scwms scwms
 
 COPY --from=build --chown=scwms:scwms /app/target/backend-*.jar app.jar
