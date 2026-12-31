@@ -475,8 +475,8 @@ class _LifecycleStepper extends StatelessWidget {
                         i == currentStep ? FontWeight.w700 : FontWeight.w500,
                     color:
                         i <= currentStep
-                            ? ScwmsColors.textPrimary
-                            : ScwmsColors.textSecondary,
+                            ? ScwmsColors.textPrimaryOf(context)
+                            : ScwmsColors.textSecondaryOf(context),
                   ),
                 ),
               ],

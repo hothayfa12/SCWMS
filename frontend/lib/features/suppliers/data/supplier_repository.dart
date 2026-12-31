@@ -53,6 +53,7 @@ abstract class SupplierRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   });
 
   Future<SupplierItem> getSupplier(String id);
@@ -101,6 +102,7 @@ class RemoteSupplierRepository implements SupplierRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/suppliers',
@@ -109,6 +111,7 @@ class RemoteSupplierRepository implements SupplierRepository {
         'size': size,
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         if (status != null && status.isNotEmpty) 'status': status,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, SupplierItem.fromJson);
@@ -301,6 +304,7 @@ class FixtureSupplierRepository implements SupplierRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   }) async {
     var list = List<SupplierItem>.from(_suppliers);
     if (q != null && q.trim().isNotEmpty) {
@@ -317,6 +321,13 @@ class FixtureSupplierRepository implements SupplierRepository {
     }
     if (status != null && status.isNotEmpty) {
       list = list.where((s) => s.status == status).toList();
+    }
+    if (sort == 'name,asc') {
+      list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    } else if (sort == 'name,desc') {
+      list.sort((a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()));
+    } else if (sort == 'status,asc') {
+      list.sort((a, b) => a.status.compareTo(b.status));
     }
     return PaginatedResult(
       items: list,

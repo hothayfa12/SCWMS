@@ -46,9 +46,9 @@ class ConfirmActionDialog extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: ScwmsColors.surface,
+            color: ScwmsColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ScwmsColors.border),
+            border: Border.all(color: ScwmsColors.borderOf(context)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -56,18 +56,18 @@ class ConfirmActionDialog extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  color: ScwmsColors.textPrimary,
+                  color: ScwmsColors.textPrimaryOf(context),
                 ),
               ),
               const SizedBox(height: 10),
               Text(
                 message,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: ScwmsColors.textSecondary,
+                  color: ScwmsColors.textSecondaryOf(context),
                   height: 1.5,
                 ),
               ),

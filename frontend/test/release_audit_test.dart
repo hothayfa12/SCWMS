@@ -30,6 +30,7 @@ class _FaultInjectingCustomerRepo extends FixtureCustomerRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   }) async {
     attempt++;
     if (attempt == 1) {

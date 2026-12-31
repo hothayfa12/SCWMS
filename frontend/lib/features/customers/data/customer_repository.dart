@@ -105,6 +105,7 @@ abstract class CustomerRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   });
 
   Future<CustomerItem> getCustomer(String id);
@@ -135,6 +136,7 @@ class RemoteCustomerRepository implements CustomerRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/customers',
@@ -143,6 +145,7 @@ class RemoteCustomerRepository implements CustomerRepository {
         'size': size,
         if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
         if (status != null && status.isNotEmpty) 'status': status,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, CustomerItem.fromJson);
@@ -235,6 +238,7 @@ class FixtureCustomerRepository implements CustomerRepository {
     int size = 20,
     String? q,
     String? status,
+    String? sort,
   }) async {
     var list = List<CustomerItem>.from(_customers);
     if (q != null && q.trim().isNotEmpty) {
@@ -248,6 +252,13 @@ class FixtureCustomerRepository implements CustomerRepository {
                     c.email.toLowerCase().contains(needle),
               )
               .toList();
+    }
+    if (sort == 'name,asc') {
+      list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    } else if (sort == 'name,desc') {
+      list.sort((a, b) => b.name.toLowerCase().compareTo(a.name.toLowerCase()));
+    } else if (sort == 'status,asc') {
+      list.sort((a, b) => a.status.compareTo(b.status));
     }
     if (status != null && status.isNotEmpty) {
       list = list.where((c) => c.status == status).toList();

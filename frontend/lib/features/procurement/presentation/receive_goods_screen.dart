@@ -242,16 +242,20 @@ class _ReceiveGoodsScreenState extends ConsumerState<ReceiveGoodsScreen> {
                 color: ScwmsColors.primary.withValues(alpha: 0.25),
               ),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.info_outline, size: 18, color: ScwmsColors.primary),
-                SizedBox(width: 10),
+                const Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: ScwmsColors.primary,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Only accepted quantities increase usable physical stock. Damaged units are recorded separately and excluded from sellable stock.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                     ),
                   ),
                 ),
@@ -364,17 +368,17 @@ class _ReceiveGoodsScreenState extends ConsumerState<ReceiveGoodsScreen> {
               children: [
                 Text.rich(
                   TextSpan(
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: ScwmsColors.textSecondary,
+                      color: ScwmsColors.textSecondaryOf(context),
                     ),
                     children: [
                       const TextSpan(text: 'Total Ordered: '),
                       TextSpan(
                         text: ScwmsFormatters.quantity(_totalOrdered),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: ScwmsColors.textPrimary,
+                          color: ScwmsColors.textPrimaryOf(context),
                         ),
                       ),
                       const TextSpan(
@@ -382,17 +386,17 @@ class _ReceiveGoodsScreenState extends ConsumerState<ReceiveGoodsScreen> {
                       ),
                       TextSpan(
                         text: ScwmsFormatters.quantity(_totalAccepted),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: ScwmsColors.textPrimary,
+                          color: ScwmsColors.textPrimaryOf(context),
                         ),
                       ),
                       const TextSpan(text: ' · Damaged (Excluded): '),
                       TextSpan(
                         text: ScwmsFormatters.quantity(_totalDamaged),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: ScwmsColors.error,
+                          color: ScwmsColors.errorTextOf(context),
                         ),
                       ),
                     ],

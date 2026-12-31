@@ -450,7 +450,10 @@ class _Kv extends StatelessWidget {
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: isLink ? ScwmsColors.primary : ScwmsColors.textPrimary,
+              color:
+                  isLink
+                      ? ScwmsColors.primary
+                      : ScwmsColors.textPrimaryOf(context),
             ),
           ),
         ],

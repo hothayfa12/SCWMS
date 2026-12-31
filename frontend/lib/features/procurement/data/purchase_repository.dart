@@ -65,6 +65,10 @@ abstract class PurchaseRepository {
   });
   Future<List<PurchaseReceiptSummary>> listReceipts(String orderId);
   Future<List<PurchaseCorrespondenceItem>> listCorrespondence(String orderId);
+  Future<ExchangeRateQuote> getExchangeRate({
+    required String base,
+    String quote = 'USD',
+  });
   Future<PurchaseOrderDetail> receiveGoods({
     required String orderId,
     required int expectedVersion,
@@ -300,6 +304,21 @@ class RemotePurchaseRepository implements PurchaseRepository {
       data,
       PurchaseCorrespondenceItem.fromJson,
     ).items;
+  }
+
+  @override
+  Future<ExchangeRateQuote> getExchangeRate({
+    required String base,
+    String quote = 'USD',
+  }) async {
+    final data = await _client.get(
+      '/api/v1/exchange-rates',
+      queryParameters: {
+        'base': base.trim().toUpperCase(),
+        'quote': quote.trim().toUpperCase(),
+      },
+    );
+    return ExchangeRateQuote.fromJson(data);
   }
 
   @override
@@ -543,7 +562,8 @@ class FixturePurchaseRepository implements PurchaseRepository {
     final lines = <PurchaseOrderLine>[];
     for (int i = 0; i < items.length; i++) {
       final qty = double.tryParse(items[i].quantity) ?? 0;
-      final price = double.tryParse(items[i].unitPrice) ?? 0;
+      final unitPriceStr = items[i].unitPrice ?? '0.00';
+      final price = double.tryParse(unitPriceStr) ?? 0;
       final lt = qty * price;
       total += lt;
       lines.add(
@@ -553,7 +573,7 @@ class FixturePurchaseRepository implements PurchaseRepository {
           productSku: 'SKU-${items[i].productId}',
           productName: 'Product #${items[i].productId}',
           orderedQty: items[i].quantity,
-          unitPrice: items[i].unitPrice,
+          unitPrice: unitPriceStr,
           lineTotal: lt.toStringAsFixed(2),
           acceptedQty: '0',
           damagedQty: '0',
@@ -621,7 +641,8 @@ class FixturePurchaseRepository implements PurchaseRepository {
     final lines = <PurchaseOrderLine>[];
     for (int i = 0; i < items.length; i++) {
       final qty = double.tryParse(items[i].quantity) ?? 0;
-      final price = double.tryParse(items[i].unitPrice) ?? 0;
+      final unitPriceStr = items[i].unitPrice ?? '0.00';
+      final price = double.tryParse(unitPriceStr) ?? 0;
       final lt = qty * price;
       total += lt;
       lines.add(
@@ -631,7 +652,7 @@ class FixturePurchaseRepository implements PurchaseRepository {
           productSku: 'SKU-${items[i].productId}',
           productName: 'Product #${items[i].productId}',
           orderedQty: items[i].quantity,
-          unitPrice: items[i].unitPrice,
+          unitPrice: unitPriceStr,
           lineTotal: lt.toStringAsFixed(2),
           acceptedQty: '0',
           damagedQty: '0',
@@ -836,6 +857,37 @@ class FixturePurchaseRepository implements PurchaseRepository {
   Future<List<PurchaseCorrespondenceItem>> listCorrespondence(
     String orderId,
   ) async => const [];
+
+  @override
+  Future<ExchangeRateQuote> getExchangeRate({
+    required String base,
+    String quote = 'USD',
+  }) async {
+    final b = base.trim().toUpperCase();
+    final q = quote.trim().toUpperCase();
+    if (b == q) {
+      return ExchangeRateQuote(
+        base: b,
+        quote: q,
+        rate: '1',
+        date: '2026-12-29',
+        source: 'IDENTITY',
+      );
+    }
+    const fixtureRates = <String, String>{
+      'EUR': '1.0850',
+      'ILS': '0.2750',
+      'GBP': '1.2650',
+      'JOD': '1.4104',
+    };
+    return ExchangeRateQuote(
+      base: b,
+      quote: q,
+      rate: fixtureRates[b] ?? '1.0000',
+      date: '2026-12-29',
+      source: 'Frankfurter',
+    );
+  }
 
   @override
   Future<PurchaseOrderDetail> receiveGoods({

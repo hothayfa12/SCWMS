@@ -112,6 +112,7 @@ abstract class InventoryRepository {
     String? warehouseId,
     String? type,
     String? reference,
+    String? sort,
   });
 }
 
@@ -152,6 +153,7 @@ class RemoteInventoryRepository implements InventoryRepository {
     String? warehouseId,
     String? type,
     String? reference,
+    String? sort,
   }) async {
     final data = await _client.get(
       '/api/v1/inventory/movements',
@@ -163,6 +165,7 @@ class RemoteInventoryRepository implements InventoryRepository {
         if (type != null && type.isNotEmpty) 'type': type,
         if (reference != null && reference.trim().isNotEmpty)
           'reference': reference.trim(),
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
       },
     );
     return PaginatedResult.fromJson(data, StockMovementItem.fromJson);
@@ -323,6 +326,7 @@ class FixtureInventoryRepository implements InventoryRepository {
     String? warehouseId,
     String? type,
     String? reference,
+    String? sort,
   }) async {
     var list = List<StockMovementItem>.from(_movements);
     if (type != null && type.isNotEmpty) {
@@ -334,6 +338,13 @@ class FixtureInventoryRepository implements InventoryRepository {
           list
               .where((m) => m.referenceNumber.toLowerCase().contains(needle))
               .toList();
+    }
+    if (sort == 'at,asc') {
+      list.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    } else if (sort == 'type,asc') {
+      list.sort((a, b) => a.type.compareTo(b.type));
+    } else if (sort == 'type,desc') {
+      list.sort((a, b) => b.type.compareTo(a.type));
     }
     return PaginatedResult(
       items: list,

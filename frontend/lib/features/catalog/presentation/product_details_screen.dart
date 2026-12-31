@@ -144,10 +144,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                 children: [
                   Text(
                     p.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
-                      color: ScwmsColors.textPrimary,
+                      color: ScwmsColors.textPrimaryOf(context),
                     ),
                   ),
                   StatusBadge(label: p.sku, tone: BadgeTone.neutral),
@@ -586,7 +586,7 @@ class _StockStatBox extends StatelessWidget {
                   color:
                       highlighted
                           ? ScwmsColors.primary
-                          : ScwmsColors.textPrimary,
+                          : ScwmsColors.textPrimaryOf(context),
                 ),
               ),
               const SizedBox(width: 4),

@@ -24,6 +24,7 @@ class ShipmentsScreen extends ConsumerStatefulWidget {
 class _ShipmentsScreenState extends ConsumerState<ShipmentsScreen> {
   final _searchCtrl = TextEditingController();
   String _status = '';
+  String _sort = '';
   int _page = 0;
   bool _loading = true;
   ApiFailure? _error;
@@ -56,6 +57,7 @@ class _ShipmentsScreenState extends ConsumerState<ShipmentsScreen> {
             size: pageSize,
             q: _searchCtrl.text,
             status: _status.isEmpty ? null : _status,
+            sort: _sort.isEmpty ? null : _sort,
           );
       if (!mounted) return;
       setState(() {
@@ -174,6 +176,47 @@ class _ShipmentsScreenState extends ConsumerState<ShipmentsScreen> {
                           onChanged: (v) {
                             setState(() {
                               _status = v ?? '';
+                              _page = 0;
+                            });
+                            _load();
+                          },
+                        ),
+                      ),
+                      SizedBox(
+                        width: 205,
+                        child: DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          value: _sort,
+                          decoration: const InputDecoration(labelText: 'Sort'),
+                          items: const [
+                            DropdownMenuItem(
+                              value: '',
+                              child: Text('Newest First'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'shipmentNumber,asc',
+                              child: Text('Shipment # (A-Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'shipmentNumber,desc',
+                              child: Text('Shipment # (Z-A)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'status,asc',
+                              child: Text('Status (A-Z)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'dispatchedAt,desc',
+                              child: Text('Dispatched (Newest)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'deliveredAt,desc',
+                              child: Text('Delivered (Newest)'),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            setState(() {
+                              _sort = v ?? '';
                               _page = 0;
                             });
                             _load();

@@ -188,3 +188,169 @@ class ProductSupplierOffer {
     );
   }
 }
+
+class CsvImportRowError {
+  const CsvImportRowError({
+    required this.row,
+    required this.code,
+    required this.message,
+  });
+
+  final int row;
+  final String code;
+  final String message;
+
+  factory CsvImportRowError.fromJson(Map<String, dynamic> json) {
+    return CsvImportRowError(
+      row:
+          json['row'] is int
+              ? json['row'] as int
+              : int.tryParse('${json['row'] ?? 0}') ?? 0,
+      code: (json['code'] ?? 'VALIDATION_ERROR').toString(),
+      message: (json['message'] ?? '').toString(),
+    );
+  }
+}
+
+class CsvImportPreviewRow {
+  const CsvImportPreviewRow({
+    required this.row,
+    required this.valid,
+    this.sku,
+    this.name,
+    this.categoryId,
+    this.unitId,
+    this.salePrice,
+    this.status,
+    this.currency,
+    this.lowStockThreshold,
+    this.description,
+  });
+
+  final int row;
+  final bool valid;
+  final String? sku;
+  final String? name;
+  final String? categoryId;
+  final String? unitId;
+  final String? salePrice;
+  final String? status;
+  final String? currency;
+  final String? lowStockThreshold;
+  final String? description;
+
+  factory CsvImportPreviewRow.fromJson(Map<String, dynamic> json) {
+    return CsvImportPreviewRow(
+      row:
+          json['row'] is int
+              ? json['row'] as int
+              : int.tryParse('${json['row'] ?? 0}') ?? 0,
+      valid: json['valid'] == true,
+      sku: json['sku']?.toString(),
+      name: json['name']?.toString(),
+      categoryId: json['categoryId']?.toString(),
+      unitId: json['unitId']?.toString(),
+      salePrice: json['salePrice']?.toString(),
+      status: json['status']?.toString(),
+      currency: json['currency']?.toString(),
+      lowStockThreshold: json['lowStockThreshold']?.toString(),
+      description: json['description']?.toString(),
+    );
+  }
+}
+
+class CsvImportPreviewResult {
+  const CsvImportPreviewResult({
+    required this.totalCount,
+    required this.validCount,
+    required this.rejectedCount,
+    required this.rows,
+    required this.errors,
+  });
+
+  final int totalCount;
+  final int validCount;
+  final int rejectedCount;
+  final List<CsvImportPreviewRow> rows;
+  final List<CsvImportRowError> errors;
+
+  Map<int, CsvImportRowError> get errorsByRow => {
+    for (final e in errors) e.row: e,
+  };
+
+  factory CsvImportPreviewResult.fromJson(Map<String, dynamic> json) {
+    final rawRows = json['rows'];
+    final rawErrors = json['errors'];
+    return CsvImportPreviewResult(
+      totalCount:
+          json['totalCount'] is int
+              ? json['totalCount'] as int
+              : int.tryParse('${json['totalCount'] ?? 0}') ?? 0,
+      validCount:
+          json['validCount'] is int
+              ? json['validCount'] as int
+              : int.tryParse('${json['validCount'] ?? 0}') ?? 0,
+      rejectedCount:
+          json['rejectedCount'] is int
+              ? json['rejectedCount'] as int
+              : int.tryParse('${json['rejectedCount'] ?? 0}') ?? 0,
+      rows:
+          rawRows is List
+              ? rawRows
+                  .whereType<Map>()
+                  .map(
+                    (e) => CsvImportPreviewRow.fromJson(
+                      Map<String, dynamic>.from(e),
+                    ),
+                  )
+                  .toList()
+              : const [],
+      errors:
+          rawErrors is List
+              ? rawErrors
+                  .whereType<Map>()
+                  .map(
+                    (e) =>
+                        CsvImportRowError.fromJson(Map<String, dynamic>.from(e)),
+                  )
+                  .toList()
+              : const [],
+    );
+  }
+}
+
+class CsvImportCommitResult {
+  const CsvImportCommitResult({
+    required this.importedCount,
+    required this.rejectedCount,
+    required this.errors,
+  });
+
+  final int importedCount;
+  final int rejectedCount;
+  final List<CsvImportRowError> errors;
+
+  factory CsvImportCommitResult.fromJson(Map<String, dynamic> json) {
+    final rawErrors = json['errors'];
+    return CsvImportCommitResult(
+      importedCount:
+          json['importedCount'] is int
+              ? json['importedCount'] as int
+              : int.tryParse('${json['importedCount'] ?? 0}') ?? 0,
+      rejectedCount:
+          json['rejectedCount'] is int
+              ? json['rejectedCount'] as int
+              : int.tryParse('${json['rejectedCount'] ?? 0}') ?? 0,
+      errors:
+          rawErrors is List
+              ? rawErrors
+                  .whereType<Map>()
+                  .map(
+                    (e) =>
+                        CsvImportRowError.fromJson(Map<String, dynamic>.from(e)),
+                  )
+                  .toList()
+              : const [],
+    );
+  }
+}

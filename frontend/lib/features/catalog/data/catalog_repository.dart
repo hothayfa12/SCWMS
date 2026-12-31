@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/auth/auth_controller.dart';
@@ -74,6 +76,18 @@ abstract class CatalogRepository {
 
   Future<List<ProductStockRow>> listProductInventory(String productId);
   Future<List<ProductSupplierOffer>> listProductOffers(String productId);
+
+  Future<String> downloadProductsCsvTemplate();
+
+  Future<CsvImportPreviewResult> previewProductsCsv({
+    required String filename,
+    required Uint8List bytes,
+  });
+
+  Future<CsvImportCommitResult> importProductsCsv({
+    required String filename,
+    required Uint8List bytes,
+  });
 }
 
 class RemoteCatalogRepository implements CatalogRepository {
@@ -268,6 +282,38 @@ class RemoteCatalogRepository implements CatalogRepository {
       queryParameters: {'productId': productId, 'size': 50},
     );
     return PaginatedResult.fromJson(data, ProductSupplierOffer.fromJson).items;
+  }
+
+  @override
+  Future<String> downloadProductsCsvTemplate() =>
+      _client.getText('/api/v1/products/import/template', accept: 'text/csv');
+
+  @override
+  Future<CsvImportPreviewResult> previewProductsCsv({
+    required String filename,
+    required Uint8List bytes,
+  }) async {
+    final data = await _client.postMultipart(
+      '/api/v1/products/import/preview',
+      fieldName: 'file',
+      filename: filename,
+      bytes: bytes,
+    );
+    return CsvImportPreviewResult.fromJson(data);
+  }
+
+  @override
+  Future<CsvImportCommitResult> importProductsCsv({
+    required String filename,
+    required Uint8List bytes,
+  }) async {
+    final data = await _client.postMultipart(
+      '/api/v1/products/import',
+      fieldName: 'file',
+      filename: filename,
+      bytes: bytes,
+    );
+    return CsvImportCommitResult.fromJson(data);
   }
 }
 
@@ -648,6 +694,69 @@ class FixtureCatalogRepository implements CatalogRepository {
         leadTimeDays: 7,
       ),
     ];
+  }
+
+  @override
+  Future<String> downloadProductsCsvTemplate() async =>
+      'sku,name,categoryId,unitId,salePrice,currency,lowStockThreshold,status,description\r\n';
+
+  @override
+  Future<CsvImportPreviewResult> previewProductsCsv({
+    required String filename,
+    required Uint8List bytes,
+  }) async {
+    return const CsvImportPreviewResult(
+      totalCount: 2,
+      validCount: 1,
+      rejectedCount: 1,
+      rows: [
+        CsvImportPreviewRow(
+          row: 2,
+          sku: 'CSV-101',
+          name: 'USB-C Hub 7-in-1',
+          categoryId: '1',
+          unitId: '1',
+          salePrice: '35.00',
+          status: 'ACTIVE',
+          valid: true,
+        ),
+        CsvImportPreviewRow(
+          row: 3,
+          sku: 'SKU-1042',
+          name: 'Duplicate Laptop',
+          categoryId: '1',
+          unitId: '1',
+          salePrice: '1150.00',
+          status: 'ACTIVE',
+          valid: false,
+        ),
+      ],
+      errors: [
+        CsvImportRowError(
+          row: 3,
+          code: 'DUPLICATE_SKU',
+          message: 'Product SKU already exists',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<CsvImportCommitResult> importProductsCsv({
+    required String filename,
+    required Uint8List bytes,
+  }) async {
+    return const CsvImportCommitResult(
+      importedCount: 1,
+      rejectedCount: 1,
+      errors: [
+        CsvImportRowError(
+          row: 3,
+          code: 'DUPLICATE_SKU',
+          message: 'Product SKU already exists',
+        ),
+      ],
+    );
   }
 }
 

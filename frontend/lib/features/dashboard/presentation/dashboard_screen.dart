@@ -1649,10 +1649,10 @@ class _LowStockTile extends StatelessWidget {
                   row.productName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 13.5,
-                    color: ScwmsColors.textPrimary,
+                    color: ScwmsColors.textPrimaryOf(context),
                   ),
                 ),
                 const SizedBox(height: 3),

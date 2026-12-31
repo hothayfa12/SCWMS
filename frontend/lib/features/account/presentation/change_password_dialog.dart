@@ -100,13 +100,13 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Change Password',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
-                        color: ScwmsColors.textPrimary,
+                        color: ScwmsColors.textPrimaryOf(context),
                       ),
                     ),
                   ),
@@ -324,10 +324,10 @@ class _FieldLabel extends StatelessWidget {
       children: [
         Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: ScwmsColors.textPrimary,
+            color: ScwmsColors.textPrimaryOf(context),
           ),
         ),
         if (required)
